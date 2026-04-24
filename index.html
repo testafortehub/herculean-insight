@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HerculeanDev — Multi-LLM Code Search & Review</title>
+  <title>HerculeanDev — Multi-LLM Search and Code Review Debug</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -58,7 +58,8 @@
     }
 
     .header-sub {
-      font-size: clamp(0.6rem, 2.2vw, 0.9rem);
+      font-size: clamp(0.9rem, 2.5vw, 1.2rem);
+      font-weight: 700;
       letter-spacing: 0.45em;
       color: #ddd;
       margin-top: 4px;
@@ -156,15 +157,18 @@
     }
 
     .mode-tab {
-      padding: 8px 14px;
+      padding: 14px 32px;
       background: transparent;
       border: 2px solid #444;
       color: #888;
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 1.1rem;
       cursor: pointer;
       border-radius: 4px;
       transition: all 0.2s;
+      flex: 1;
+      max-width: 300px;
+      text-align: center;
     }
 
     .mode-tab:hover { border-color: #666; color: #aaa; }
@@ -834,8 +838,7 @@
   <div class="site-header">
     <div class="header-deco header-deco-left"></div>
     <div class="header-text-wrap">
-      <div class="header-title">HERCULEANDEV</div>
-      <div class="header-sub">MULTI-LLM SEARCH</div>
+      <div class="header-title">HERCULEAN DEV</div>
     </div>
     <div class="header-deco header-deco-right"></div>
   </div>
@@ -843,12 +846,10 @@
   <div class="container">
 
     <div class="search-section">
-      <p class="tagline">5 Coding AI Models — Search, Review, Debug Code.</p>
+      <div class="header-sub" style="margin-bottom: 16px;">Multi LLM Search and Code Review Debug</div>
       <div class="mode-tabs">
-        <button class="mode-tab active" data-mode="search" onclick="switchMode('search')">Basic Search</button>
-        <button class="mode-tab" data-mode="code" onclick="switchMode('code')">Code Review</button>
-        <button class="mode-tab" data-mode="research" onclick="switchMode('research')">Scholarly Research</button>
-        <button class="mode-tab" data-mode="competitive" onclick="switchMode('competitive')">Competitive Analysis</button>
+        <button class="mode-tab active" data-mode="search" onclick="switchMode('search')">Basic</button>
+        <button class="mode-tab" data-mode="code" onclick="switchMode('code')">Code</button>
       </div>
       <div class="search-bar">
         <textarea
@@ -1011,22 +1012,22 @@
     // ───────────────────────────────────────────────────────────────
 
     const LLM_ORDER = [
-      'claude', 'gpt4', 'gemini', 'grok', 'mistral',
+      'claude', 'gpt4', 'mistral', 'qwen', 'nemotron',
       'coder33b', 'codelllama', 'coding_asst', 'aiml_debug', 'qwen_coder'
     ];
     const LLM_INFO  = {
       // General models
-      claude:        { name: 'Claude 3.5 Sonnet',  icon: '🧠', confidence: 96, mode: 'general' },
-      gpt4:          { name: 'GPT-4o',             icon: '🤖', confidence: 95, mode: 'general' },
-      gemini:        { name: 'Gemini 2.0 Flash',   icon: '✨', confidence: 93, mode: 'general' },
-      grok:          { name: 'Grok 2',             icon: '⚡', confidence: 92, mode: 'general' },
-      mistral:       { name: 'Mistral Large',      icon: '🎯', confidence: 90, mode: 'general' },
+      claude:        { name: 'Claude 3.5 Sonnet',  logo: 'Model Logos/claude.png', confidence: 96, mode: 'search' },
+      gpt4:          { name: 'GPT-4o',             logo: 'Model Logos/gpt4.png', confidence: 95, mode: 'search' },
+      mistral:       { name: 'Mistral Large',      logo: 'Model Logos/mistral.png', confidence: 90, mode: 'search' },
+      qwen:          { name: 'Qwen 2.5 72B',       logo: 'Model Logos/qwen.png', confidence: 91, mode: 'search' },
+      nemotron:      { name: 'Nemotron 70B',       logo: 'Model Logos/nemotron.png', confidence: 92, mode: 'search' },
       // Coding models
-      coder33b:      { name: 'Coder 33B',         icon: '⚙️', confidence: 94, mode: 'coding' },
-      codelllama:    { name: 'CodeLlama',         icon: '🦙', confidence: 91, mode: 'coding' },
-      coding_asst:   { name: 'Coding Assistant',  icon: '👨‍💻', confidence: 89, mode: 'coding' },
-      aiml_debug:    { name: 'AI/ML Code Debug',  icon: '🔧', confidence: 90, mode: 'coding' },
-      qwen_coder:    { name: 'Qwen 2.5 Coder 7B', icon: '⚡', confidence: 88, mode: 'coding' },
+      coder33b:      { name: 'Coder 33B',         logo: 'Model Logos/coder 33b.png', confidence: 94, mode: 'code' },
+      codelllama:    { name: 'CodeLlama',         logo: 'Model Logos/codellama.png', confidence: 91, mode: 'code' },
+      coding_asst:   { name: 'Coding Assistant',  logo: 'Model Logos/coding assistant.png', confidence: 89, mode: 'code' },
+      aiml_debug:    { name: 'AI/ML Code Debug',  logo: 'Model Logos/aiml.png', confidence: 90, mode: 'code' },
+      qwen_coder:    { name: 'Qwen 2.5 Coder 7B', logo: 'Model Logos/Qwen 2.5.png', confidence: 88, mode: 'code' },
     };
 
     let lastQuery = '';
@@ -1047,6 +1048,11 @@
           card.style.display = info.mode === mode ? 'block' : 'none';
         }
       });
+      // Hide improve/prompt quality in code mode
+      const improveLabel = document.querySelector('label:has(#improvePrompt)');
+      if (improveLabel) improveLabel.style.display = mode === 'search' ? 'flex' : 'none';
+      const promptQualitySection = document.getElementById('promptScoreDisplay');
+      if (promptQualitySection) promptQualitySection.style.display = mode === 'search' ? 'block' : 'none';
     }
 
     // ─── Search counter ────────────────────────────────────────────
@@ -1228,10 +1234,11 @@
 
     // ─── Cards ────────────────────────────────────────────────────
     function renderEmptyCards() {
-      document.getElementById('cardsGrid').innerHTML = LLM_ORDER.map(key => {
+      const cardsHtml = [];
+      LLM_ORDER.forEach((key, idx) => {
         const info = LLM_INFO[key];
         const isVisible = info.mode === currentMode ? 'block' : 'none';
-        return `
+        cardsHtml.push(`
           <div class="card" id="card-${key}" style="display:${isVisible};">
             <div class="card-header">
               <div class="card-name"><img src="${info.logo}" alt="${info.name}" title="${info.name}" style="max-width:${info.logoSize||80}px;max-height:${info.logoSize||80}px;width:auto;height:auto;object-fit:contain;border-radius:6px;"></div>
@@ -1251,8 +1258,9 @@
                 <button class="copy-btn" id="copy-${key}" onclick="copyCard('${key}')" disabled>Copy</button>
               </div>
             </div>
-          </div>`;
-      }).join('');
+          </div>`);
+      });
+      document.getElementById('cardsGrid').innerHTML = cardsHtml.join('');
     }
 
     function showLoadingCards() {
@@ -1372,6 +1380,21 @@
       renderMetrics(data, lastQuery);
     }
 
+    // ─── Mock Data for Testing ────────────────────────────────────
+    const MOCK_DATA = {
+      synthesis: { text: 'This is a synthesized overview combining responses from all models.' },
+      claude_35_sonnet: { text: 'Claude response: Advanced language model providing nuanced analysis with strong reasoning capabilities.' },
+      gpt_4o: { text: 'GPT-4o response: Multimodal AI system delivering comprehensive answers with cross-domain understanding.' },
+      gemini_2_flash: { text: 'Gemini response: Fast, efficient reasoning with strong contextual understanding and detail.' },
+      grok_2: { text: 'Grok response: Knowledge-based response system with real-time information integration.' },
+      mistral_large: { text: 'Mistral response: Open-weight model delivering concise, accurate responses with good speed.' },
+      coder_33b: { text: 'Coder33B: Code generation and analysis - excellent for debugging and optimization.' },
+      codellama: { text: 'CodeLlama: Programming assistant specializing in multiple languages and frameworks.' },
+      coding_assistance: { text: 'Coding Assistance: Detailed code review with best practices and security considerations.' },
+      aiml_code_debug_model: { text: 'AI/ML Code Debug: Specialized in machine learning code optimization and error detection.' },
+      qwen_2_5_coder_7b: { text: 'Qwen Coder: Efficient coding model with strong performance on diverse programming tasks.' }
+    };
+
     // ─── Query ────────────────────────────────────────────────────
     async function runQuery() {
       const query = document.getElementById('queryInput').value.trim();
@@ -1392,6 +1415,10 @@
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 120000);
       try {
+        // MOCK MODE: Uncomment below to use mock data instead of API
+        // setTimeout(() => renderResults(MOCK_DATA), 1000);
+        // return;
+
         const resp = await fetch(`${BACKEND_URL}/query`, {
           method : 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1786,28 +1813,6 @@
         height: '120px'
       }
     };
-
-    let currentMode = 'search';
-
-    function switchMode(mode) {
-      currentMode = mode;
-      const input = document.getElementById('queryInput');
-      const config = modeConfig[mode];
-
-      input.placeholder = config.placeholder;
-      input.style.height = config.height;
-      input.value = '';
-
-      document.querySelectorAll('.mode-tab').forEach(tab => {
-        if (tab.dataset.mode === mode) {
-          tab.classList.add('active');
-        } else {
-          tab.classList.remove('active');
-        }
-      });
-
-      document.getElementById('promptScoreDisplay').style.display = 'none';
-    }
 
     // ─── Real-time Prompt Quality Display ──────────────────────────
     document.getElementById('queryInput').addEventListener('input', () => {

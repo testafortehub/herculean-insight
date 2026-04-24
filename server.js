@@ -27,16 +27,16 @@ const SYSTEM_PROMPT = 'You are a helpful, knowledgeable, and practical assistant
 // 10 LLM Models: 5 General + 5 Coding (HerculeanDev)
 const APIs = {
   // General models
-  claude:        { key: process.env.CLAUDE_API_KEY, model: 'claude-3-5-sonnet-20241022', provider: 'anthropic' },
+  claude:        { key: process.env.CLAUDE_API_KEY, model: 'claude-opus', provider: 'anthropic' },
   gpt4:          { key: process.env.GPT_API_KEY, model: 'gpt-4o', provider: 'openai' },
-  gemini:        { key: process.env.GEMINI_API_KEY, model: 'gemini-2.0-flash', provider: 'google' },
-  grok:          { key: process.env.GROQ_API_KEY, model: 'grok-2-1212', provider: 'groq' },
   mistral:       { key: process.env.OPENROUTER_API_KEY, model: 'mistralai/mistral-large', provider: 'openrouter' },
+  qwen:          { key: process.env.OPENROUTER_API_KEY, model: 'qwen/qwen-2.5-72b-instruct', provider: 'openrouter' },
+  nemotron:      { key: process.env.OPENROUTER_API_KEY, model: 'nvidia/llama-3.1-nemotron-70b-instruct', provider: 'openrouter' },
   // Coding models
-  coder33b:      { key: process.env.OPENROUTER_API_KEY, model: 'bigcode/starcoder-2-15b', provider: 'openrouter' },
-  codelllama:    { key: process.env.OPENROUTER_API_KEY, model: 'meta-llama/llama-2-70b-chat', provider: 'openrouter' },
-  coding_asst:   { key: process.env.OPENROUTER_API_KEY, model: 'anthropic/claude-3-haiku', provider: 'openrouter' },
-  aiml_debug:    { key: process.env.OPENROUTER_API_KEY, model: 'mistralai/mistral-7b-instruct', provider: 'openrouter' },
+  coder33b:      { key: process.env.OPENROUTER_API_KEY, model: 'meta-llama/llama-3.3-70b-instruct', provider: 'openrouter' },
+  codelllama:    { key: process.env.OPENROUTER_API_KEY, model: 'meta-llama/llama-3.3-70b-instruct', provider: 'openrouter' },
+  coding_asst:   { key: process.env.OPENROUTER_API_KEY, model: 'meta-llama/llama-3.3-70b-instruct', provider: 'openrouter' },
+  aiml_debug:    { key: process.env.OPENROUTER_API_KEY, model: 'meta-llama/llama-3.3-70b-instruct', provider: 'openrouter' },
   qwen_coder:    { key: process.env.OPENROUTER_API_KEY, model: 'qwen/qwen-2.5-72b-instruct', provider: 'openrouter' },
 };
 
@@ -110,9 +110,9 @@ app.post('/query', async (req, res) => {
     // General models
     { key: 'claude',    fn: callClaude,       ms: 60000 },
     { key: 'gpt4',      fn: callGPT4,         ms: 60000 },
-    { key: 'gemini',    fn: callGemini,       ms: 60000 },
-    { key: 'grok',      fn: callGrok,         ms: 60000 },
     { key: 'mistral',   fn: callMistral,      ms: 60000 },
+    { key: 'qwen',      fn: callQwen,         ms: 90000 },
+    { key: 'nemotron',  fn: callNemotron,     ms: 90000 },
     // Coding models
     { key: 'coder33b',    fn: callCoder33B,    ms: 60000 },
     { key: 'codelllama',  fn: callCodeLlama,   ms: 60000 },
@@ -182,19 +182,19 @@ app.post('/query', async (req, res) => {
 
       const synthPrompt = synthesisPrompts[mode] || synthesisPrompts.synthesis;
       const synthResponse = await Promise.race([
-        axios.post('https://openrouter.ai/api/v1/chat/completions', {
-          model: 'anthropic/claude-3-haiku',
+        axios.post('https://api.openai.com/v1/chat/completions', {
+          model: 'gpt-4o',
+          max_tokens: 1500,
           messages: [
             { role: 'system', content: synthPrompt.system },
             { role: 'user', content: synthPrompt.user }
           ],
-          max_tokens: 1500,
         }, {
-          headers: { 'Authorization': `Bearer ${APIs.claude.key}` },
+          headers: { 'Authorization': `Bearer ${APIs.gpt4.key}` },
         }),
         new Promise((_, rej) => setTimeout(() => rej(new Error('Synthesis timeout')), 15000))
       ]);
-      let synthContent = synthResponse.data.choices?.[0]?.message?.content || '';
+      let synthContent = synthResponse.data.choices?.[0]?.message?.content || ''; // Works for both Anthropic and OpenAI
 
       // For code mode: prepend strongest model line
       if (mode === 'code' && strongestModel) {
@@ -338,6 +338,7 @@ async function callQwenCoder(query) {
 
 // ─── General Models ───────────────────────────────────────────────
 async function callClaude(query) {
+  console.log('[callClaude] Calling with model:', APIs.claude.model, 'via Anthropic');
   const response = await axios.post('https://api.anthropic.com/v1/messages', {
     model: APIs.claude.model,
     max_tokens: 2000,
@@ -348,7 +349,7 @@ async function callClaude(query) {
   });
   const usage = response.data.usage || {};
   return {
-    name: 'Claude 3.5 Sonnet', icon: '🧠', confidence: 96,
+    name: 'Claude 3.5 Sonnet', icon: '🧠', confidence: 95,
     content: response.data.content?.[0]?.text || '',
     tokens: { prompt: usage.input_tokens || 0, completion: usage.output_tokens || 0 },
     cost: (usage.input_tokens || 0) * 3 / 1000000 + (usage.output_tokens || 0) * 15 / 1000000
@@ -375,38 +376,37 @@ async function callGPT4(query) {
   };
 }
 
-async function callGemini(query) {
-  const response = await axios.post(`https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash:generateContent?key=${APIs.gemini.key}`, {
-    contents: [{ parts: [{ text: query }] }],
-    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-    generationConfig: { maxOutputTokens: 2000 },
-  });
-  const content = response.data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  return {
-    name: 'Gemini 2.0 Flash', icon: '✨', confidence: 93,
-    content: content,
-    tokens: { prompt: 0, completion: 0 },
-    cost: 0
-  };
-}
-
-async function callGrok(query) {
-  const response = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
-    model: APIs.grok.model,
-    max_tokens: 2000,
-    messages: [
-      { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: query }
-    ],
+async function callQwen(query) {
+  const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
+    model: APIs.qwen.model,
+    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
+    max_tokens: 2500,
   }, {
-    headers: { 'Authorization': `Bearer ${APIs.grok.key}` },
+    headers: { 'Authorization': `Bearer ${APIs.qwen.key}` },
   });
   const usage = response.data.usage || {};
   return {
-    name: 'Grok 2', icon: '⚡', confidence: 92,
+    name: 'Qwen 2.5 72B', icon: '🧮', confidence: 91,
     content: response.data.choices?.[0]?.message?.content || '',
     tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: (usage.prompt_tokens || 0) * 5 / 1000000 + (usage.completion_tokens || 0) * 15 / 1000000
+    cost: (usage.prompt_tokens || 0) * 0.35 / 1000000 + (usage.completion_tokens || 0) * 1.4 / 1000000
+  };
+}
+
+async function callNemotron(query) {
+  const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
+    model: APIs.nemotron.model,
+    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
+    max_tokens: 2500,
+  }, {
+    headers: { 'Authorization': `Bearer ${APIs.nemotron.key}` },
+  });
+  const usage = response.data.usage || {};
+  return {
+    name: 'Nemotron 70B', icon: '⚡', confidence: 92,
+    content: response.data.choices?.[0]?.message?.content || '',
+    tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
+    cost: (usage.prompt_tokens || 0) * 0.3 / 1000000 + (usage.completion_tokens || 0) * 1.2 / 1000000
   };
 }
 
