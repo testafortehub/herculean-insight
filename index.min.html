@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Herculean — Ask 10 AI LLMs at Once</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0a0a0f;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+    }
+
+    .header-img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 0 20px 60px;
+    }
+
+    /* ── Header ── */
+    .site-header {
+      background: linear-gradient(180deg, #12121f 0%, #0a0a0f 100%);
+      border-top: 1px solid rgba(201,162,39,0.3);
+      border-bottom: 1px solid rgba(201,162,39,0.3);
+      padding: 18px 20px 14px;
+      text-align: center;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .header-text-wrap { flex: 1; }
+
+    .header-title {
+      font-size: clamp(2.2rem, 10vw, 4.8rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      background: linear-gradient(135deg, #9a7510 0%, #c9a227 35%, #e8c547 65%, #9a7510 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.1;
+    }
+
+    .header-sub {
+      font-size: clamp(0.6rem, 2.2vw, 0.9rem);
+      letter-spacing: 0.45em;
+      color: #ddd;
+      margin-top: 4px;
+    }
+
+    .header-deco {
+      width: 40px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #c9a227);
+      opacity: 0.4;
+      flex-shrink: 0;
+    }
+    .header-deco-right { transform: rotate(180deg); }
+
+    @media (max-width: 480px) {
+      .header-deco { display: none; }
+      .search-bar { flex-direction: column; }
+      .go-btn { width: 100%; }
+    }
+
+    /* ── Search ── */
+    .search-section {
+      text-align: center;
+      padding: 12px 20px 16px;
+    }
+
+    .tagline {
+      font-size: 1.05rem;
+      color: #ffffff;
+      margin-bottom: 24px;
+      letter-spacing: 0.3px;
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 12px;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 16px 20px;
+      background: #111122;
+      border: 2px solid #ffffff;
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+      min-height: 120px;
+      resize: vertical;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      font-family: inherit;
+    }
+
+    .search-input:focus { border-color: #c9a227; }
+    .search-input::placeholder { color: #888; }
+
+    /* ── Links in markdown ── */
+    .card-body a, .synthesis-body a {
+      color: #e8c547;
+      text-decoration: underline;
+      transition: color 0.2s;
+    }
+    .card-body a:hover, .synthesis-body a:hover {
+      color: #fff;
+    }
+
+    .go-btn {
+      padding: 16px 40px;
+      background: linear-gradient(135deg, #c9a227, #e8c547);
+      border: none;
+      border-radius: 12px;
+      color: #0a0a0f;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      letter-spacing: 0.5px;
+    }
+
+    .go-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .go-btn:active { transform: translateY(0); }
+    .go-btn:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+
+    /* ── Mode Tabs ── */
+    .mode-tabs {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 18px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .mode-tab {
+      padding: 8px 14px;
+      background: transparent;
+      border: 2px solid #444;
+      color: #888;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+
+    .mode-tab:hover { border-color: #666; color: #aaa; }
+
+    .mode-tab.active {
+      border-color: #c9a227;
+      color: #c9a227;
+      background: rgba(201, 162, 39, 0.1);
+    }
+
+    /* ── Search counter ── */
+    .search-meta {
+      display: flex;
+      justify-content: center;
+      margin-top: 14px;
+    }
+
+    .search-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 16px;
+      background: #111122;
+      border: 2px solid #ffffff;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      color: #ffffff;
+    }
+
+    .counter-dots { display: flex; gap: 5px; }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #333355;
+      transition: background 0.3s;
+    }
+
+    .dot.used { background: #c9a227; }
+
+    /* ── Cards ── */
+    .results-header {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 6px 0 10px;
+    }
+
+    .results-label {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      text-align: center;
+    }
+
+    .results-header .copy-all-btn {
+      position: absolute;
+      right: 0;
+    }
+
+    .copy-all-btn {
+      padding: 7px 20px;
+      background: linear-gradient(135deg, #c9a227, #e8c547);
+      border: none;
+      border-radius: 20px;
+      color: #000000;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .copy-all-btn:hover { opacity: 0.88; }
+    .copy-all-btn:disabled { opacity: 0.25; cursor: default; }
+
+    /* Single column — 1 card per row */
+    .cards-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: #0e0e1c;
+      border: 2px solid #ffffff;
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* ── Herculean Synthesis card ── */
+    #synthesisCard {
+      background: linear-gradient(135deg, #1a1200 0%, #0d0d0d 100%);
+      border: 2px solid #c9a227;
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 24px;
+      display: none;
+    }
+    #synthesisCard.visible { display: block; }
+    .synthesis-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .synthesis-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #c9a227;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .synthesis-body { color: #ffffff !important; font-size: 0.95rem; line-height: 1.8; }
+    .synthesis-body.loading { color: #ffffff !important; font-style: italic; font-weight: bold; }
+    .synthesis-body.loading::after {
+      content: '';
+      animation: dots 1.5s steps(4, end) infinite;
+      color: #ffffff !important;
+    }
+    @keyframes dots {
+      0%, 20% { content: ''; }
+      40% { content: '.'; }
+      60% { content: '..'; }
+      80%, 100% { content: '...'; }
+    }
+    #synthesisCard .copy-btn:disabled {
+      opacity: 1 !important;
+      color: #ffffff !important;
+      border-color: #ffffff !important;
+    }
+    .synthesis-body p { margin-bottom: 12px; }
+    .synthesis-body p:last-child { margin-bottom: 0; }
+    .synthesis-body ul, .synthesis-body ol { padding-left: 20px; margin-bottom: 12px; }
+    .synthesis-body li { margin-bottom: 5px; }
+    .synthesis-body strong { color: #ffffff; font-weight: 700; }
+    .synthesis-body em { color: #c9a227; font-style: italic; }
+    .synthesis-body h1, .synthesis-body h2, .synthesis-body h3 {
+      color: #c9a227; font-weight: 700; margin: 14px 0 7px; font-size: 1rem;
+    }
+    .synthesis-body hr { border-color: #3a2e00; margin: 10px 0; }
+
+    /* Code block overflow handling */
+    .card-body pre, .synthesis-body pre {
+      overflow-x: auto;
+      max-width: 100%;
+      background: #1a1a30;
+      padding: 12px;
+      border-radius: 4px;
+      margin: 8px 0;
+    }
+    .card-body pre code, .synthesis-body pre code {
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-name {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #ffffff;
+    }
+
+    .confidence-badge { display: none; }
+
+    .card-body {
+      font-size: 0.9rem;
+      line-height: 1.65;
+      color: #ffffff;
+    }
+
+    .card-body.empty { color: #888; font-style: italic; }
+    .card-body.error { color: #ff6b6b; }
+
+    .card-body p { margin-bottom: 8px; }
+    .card-body p:last-child { margin-bottom: 0; }
+    .card-body ul, .card-body ol { padding-left: 18px; margin-bottom: 8px; }
+    .card-body li { margin-bottom: 4px; }
+    .card-body strong { color: #ffffff; font-weight: 700; }
+    .card-body em { color: #c9a227; font-style: italic; }
+    .card-body h1, .card-body h2, .card-body h3 {
+      color: #c9a227; font-weight: 700; margin: 10px 0 6px;
+      font-size: 0.95rem;
+    }
+    .card-body code {
+      background: #1a1a30; padding: 1px 6px; border-radius: 4px;
+      font-size: 0.8rem; color: #e8c547;
+    }
+    .card-body hr { border-color: #2a2a4a; margin: 8px 0; }
+
+    .card-footer { display: flex; justify-content: flex-end; }
+
+    .copy-btn {
+      padding: 5px 16px;
+      background: transparent;
+      border: 2px solid #ffffff;
+      border-radius: 6px;
+      color: #ffffff;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .copy-btn:hover { border-color: #c9a227; color: #c9a227; }
+    .copy-btn:disabled { opacity: 0.3; cursor: default; }
+    .copy-btn.copied { color: #4caf50; border-color: #4caf50; }
+
+    .card-footer-exports {
+      display: flex;
+      gap: 6px;
+    }
+
+
+    /* ── Skeleton ── */
+    .skeleton {
+      background: linear-gradient(90deg, #141428 25%, #1e1e3a 50%, #141428 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 5px;
+      height: 12px;
+      margin-bottom: 8px;
+    }
+
+    .skeleton:last-child { width: 60%; }
+
+    @keyframes shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0px rgba(201,162,39,0); border-color: #ffffff; border-width: 2px; }
+      50%       { box-shadow: 0 0 20px rgba(201,162,39,0.7); border-color: #c9a227; border-width: 2px; }
+    }
+
+    .card.loading {
+      animation: pulseGold 1.6s ease-in-out infinite;
+    }
+
+    /* ── Section divider ── */
+    .section-divider {
+      border: none;
+      border-top: 1px solid #1e1e3a;
+      margin: 60px 0 50px;
+    }
+
+    /* ── Pricing ── */
+    .pricing-section { text-align: center; }
+
+    .pricing-heading {
+      font-size: 1.85rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #c9a227, #e8c547);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .pricing-sub {
+      color: #ffffff;
+      margin-bottom: 42px;
+      font-size: 0.92rem;
+    }
+
+    .pricing-cards {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 50px;
+    }
+
+    .price-card {
+      background: #0e0e1c;
+      border: 2px solid #ffffff;
+      border-radius: 18px;
+      padding: 32px 28px;
+      width: 280px;
+      text-align: center;
+      position: relative;
+    }
+
+    .price-card.featured {
+      border-color: #c9a227;
+      background: linear-gradient(160deg, #0e0e1c 0%, #181208 100%);
+    }
+
+    .badge-featured {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #c9a227, #e8c547);
+      color: #0a0a0f;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 16px;
+      border-radius: 20px;
+      white-space: nowrap;
+      letter-spacing: 0.5px;
+    }
+
+    .price-tier {
+      font-size: 0.78rem;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 12px;
+    }
+
+    .price-amount {
+      font-size: 2.8rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 4px;
+      color: #ffffff;
+    }
+
+    .price-card.featured .price-amount { color: #c9a227; }
+
+    .price-strike {
+      font-size: 0.88rem;
+      color: #888;
+      text-decoration: line-through;
+      height: 20px;
+      margin-bottom: 8px;
+    }
+
+    .price-desc {
+      font-size: 0.83rem;
+      color: #ffffff;
+      line-height: 1.55;
+      margin-bottom: 22px;
+    }
+
+    .countdown-timer {
+      font-size: 0.78rem;
+      color: #c9a227;
+      margin-bottom: 18px;
+      min-height: 18px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pay-btn {
+      display: block;
+      width: 100%;
+      padding: 13px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+      text-align: center;
+    }
+
+    .pay-btn.primary {
+      background: linear-gradient(135deg, #c9a227, #e8c547);
+      color: #0a0a0f;
+      border: none;
+    }
+
+    .pay-btn.primary:hover { opacity: 0.88; transform: translateY(-1px); }
+
+    .pay-btn.secondary {
+      background: transparent;
+      border: 1px solid #ffffff;
+      color: #ffffff;
+    }
+
+    /* ── Pay what you want ── */
+    .pwyw-section {
+      background: #0e0e1c;
+      border: 2px solid #ffffff;
+      border-radius: 18px;
+      padding: 36px 32px;
+      max-width: 520px;
+      margin: 0 auto 60px;
+      text-align: center;
+    }
+
+    .pwyw-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .pwyw-sub {
+      font-size: 0.84rem;
+      color: #ffffff;
+      margin-bottom: 26px;
+      line-height: 1.5;
+    }
+
+    .pwyw-amounts {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .pwyw-chip {
+      padding: 7px 17px;
+      border: 2px solid #ffffff;
+      border-radius: 20px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: transparent;
+      color: #ffffff;
+    }
+
+    .pwyw-chip.active, .pwyw-chip:hover {
+      border-color: #c9a227;
+      color: #c9a227;
+      background: rgba(201,162,39,0.1);
+    }
+
+    .pwyw-custom {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .pwyw-prefix {
+      font-size: 1.3rem;
+      color: #c9a227;
+      font-weight: 700;
+    }
+
+    .pwyw-input {
+      flex: 1;
+      padding: 12px 16px;
+      background: #111122;
+      border: 2px solid #ffffff;
+      border-radius: 10px;
+      color: #ffffff;
+      font-size: 1.1rem;
+      font-weight: 600;
+      outline: none;
+      text-align: center;
+    }
+
+    .pwyw-input:focus { border-color: #c9a227; }
+
+    .pwyw-btn {
+      display: block;
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, #c9a227, #e8c547);
+      border: none;
+      border-radius: 10px;
+      color: #0a0a0f;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .pwyw-btn:hover { opacity: 0.88; }
+
+    /* ── Daily limit overlay ── */
+    .locked-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10,10,15,0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      backdrop-filter: blur(6px);
+    }
+
+    .locked-overlay.visible { display: flex; }
+
+    .locked-box {
+      background: #111122;
+      border: 1px solid #c9a227;
+      border-radius: 20px;
+      padding: 48px 40px;
+      text-align: center;
+      max-width: 440px;
+    }
+
+    .locked-icon { font-size: 3rem; margin-bottom: 16px; }
+    .locked-title { font-size: 1.35rem; font-weight: 700; color: #ffffff; margin-bottom: 10px; }
+    .locked-sub { color: #ffffff; margin-bottom: 28px; font-size: 0.92rem; line-height: 1.6; }
+
+    .locked-btn {
+      display: block;
+      padding: 14px 32px;
+      background: linear-gradient(135deg, #c9a227, #e8c547);
+      border: none;
+      border-radius: 10px;
+      color: #0a0a0f;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      margin-bottom: 14px;
+    }
+
+    .locked-dismiss {
+      font-size: 0.82rem;
+      color: #aaa;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .locked-dismiss:hover { color: #fff; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 11px 18px;
+      background: #111122;
+      border: 1px solid #c9a227;
+      border-radius: 10px;
+      color: #c9a227;
+      font-size: 0.83rem;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.3s;
+      pointer-events: none;
+      z-index: 200;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── Metrics Tab ── */
+    .metrics-tab {
+      display: none;
+      background: #0e0e1c;
+      border: 2px solid #ffffff;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 24px;
+    }
+    .metrics-tab.visible { display: block; }
+    .metrics-header { font-size: 1rem; font-weight: 700; color: #ffffff; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+    .metric-item {
+      background: #111122;
+      border: 1px solid #333355;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.8rem;
+    }
+    .metric-label { color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 4px; }
+    .metric-value { color: #c9a227; font-weight: 700; font-size: 0.9rem; }
+    .metric-sub { color: #aaa; font-size: 0.7rem; margin-top: 2px; }
+
+    /* ── Export Buttons ── */
+    .export-buttons { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    .export-btn {
+      padding: 8px 16px;
+      background: transparent;
+      border: 1px solid #c9a227;
+      border-radius: 8px;
+      color: #c9a227;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .export-btn:hover { background: rgba(201,162,39,0.1); }
+    .export-btn:disabled { opacity: 0.5; cursor: default; }
+
+    /* ── History Sidebar ── */
+    .history-sidebar {
+      position: fixed;
+      left: 0;
+      top: 50px;
+      width: 280px;
+      height: calc(100vh - 50px);
+      background: #111122;
+      border-right: 2px solid #333355;
+      padding: 20px;
+      overflow-y: auto;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 50;
+    }
+    .history-sidebar.visible { display: flex; }
+    .history-header { font-size: 0.95rem; font-weight: 700; color: #ffffff; text-transform: uppercase; letter-spacing: 0.5px; }
+    .history-search {
+      width: 100%;
+      padding: 8px 12px;
+      background: #0a0a0f;
+      border: 1px solid #333355;
+      border-radius: 6px;
+      color: #ffffff;
+      font-size: 0.8rem;
+    }
+    .history-search::placeholder { color: #666; }
+    .history-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .history-item {
+      padding: 10px;
+      background: #0a0a0f;
+      border: 1px solid #2a2a4a;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: #aaa;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .history-item:hover { border-color: #c9a227; color: #c9a227; }
+    .history-toggle {
+      position: fixed;
+      left: 20px;
+      top: 20px;
+      padding: 8px 12px;
+      background: #0e0e1c;
+      border: 1px solid #c9a227;
+      border-radius: 6px;
+      color: #c9a227;
+      font-size: 0.75rem;
+      cursor: pointer;
+      z-index: 51;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      text-align: center;
+      padding: 28px;
+      color: #888;
+      font-size: 0.78rem;
+      border-top: 1px solid #1e1e3a;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="site-header">
+    <div class="header-deco header-deco-left"></div>
+    <div class="header-text-wrap">
+      <div class="header-title">HERCULEAN</div>
+      <div class="header-sub">MULTI-LLM SEARCH</div>
+    </div>
+    <div class="header-deco header-deco-right"></div>
+  </div>
+
+  <div class="container">
+
+    <div class="search-section">
+      <p class="tagline">Ask 10 Leading AI LLMs At Once — Compare, Copy, Conquer.</p>
+      <div class="mode-tabs">
+        <button class="mode-tab active" data-mode="search" onclick="switchMode('search')">Basic Search</button>
+        <button class="mode-tab" data-mode="code" onclick="switchMode('code')">Code Review</button>
+        <button class="mode-tab" data-mode="research" onclick="switchMode('research')">Scholarly Research</button>
+        <button class="mode-tab" data-mode="competitive" onclick="switchMode('competitive')">Competitive Analysis</button>
+      </div>
+      <div class="search-bar">
+        <textarea
+          id="queryInput"
+          class="search-input"
+          placeholder="I want to learn the meaning of life :)"
+          maxlength="500"
+        ></textarea>
+        <div style="display:flex;gap:12px;align-items:center;margin-top:12px;">
+          <label style="display:flex;align-items:center;gap:8px;color:#ddd;font-size:0.95rem;cursor:pointer;">
+            <input type="checkbox" id="improvePrompt" style="cursor:pointer;width:18px;height:18px;">
+            Improve my prompt
+          </label>
+          <button class="go-btn" id="goBtn" onclick="runQuery()">Go</button>
+        </div>
+      </div>
+      <div id="promptScoreDisplay" style="margin-top:18px;font-size:1rem;color:#ffffff;display:none;font-weight:600;">
+        Prompt Quality: <span id="promptScoreValue" style="color:#c9a227;font-weight:700;">—</span>
+      </div>
+      <div class="search-meta">
+        <div class="search-counter">
+          <span id="counterText">5 free searches today</span>
+          <div class="counter-dots" id="counterDots"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="results-header">
+      <span class="results-label">Responses</span>
+      <button class="copy-all-btn" id="copyAllBtn" onclick="copyAll()" disabled>Copy All</button>
+    </div>
+
+    <div id="synthesisCard">
+      <div class="synthesis-header">
+        <span style="font-size:1.4rem">⚡</span>
+        <span class="synthesis-title">Herculean Synthesis</span>
+      </div>
+      <div class="synthesis-body loading" id="synthesisBody">Synthesizing all responses</div>
+      <div class="card-footer" style="margin-top:14px;">
+        <div style="display:flex;gap:8px;width:100%;justify-content:space-between;align-items:center;">
+          <div class="card-footer-exports">
+            <button class="copy-btn" id="expSynthMd" onclick="exportMarkdownSynth()" disabled>📋 MD</button>
+            <button class="copy-btn" id="expSynthJson" onclick="exportJSONSynth()" disabled>{} JSON</button>
+            <button class="copy-btn" id="expSynthCsv" onclick="exportCSVSynth()" disabled>📊 CSV</button>
+          </div>
+          <button class="copy-btn" id="copySynthBtn" onclick="copySynthesis()" disabled>Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cards-grid" id="cardsGrid"></div>
+
+    <div class="metrics-tab" id="metricsTab">
+      <div class="metrics-header">📊 Metrics</div>
+      <div class="metrics-grid" id="metricsGrid"></div>
+      <div class="export-buttons">
+        <button class="copy-btn" id="copyMetricsBtn" onclick="copyMetrics()" disabled>Copy</button>
+        <button class="export-btn" id="exportMarkdownBtn" onclick="exportMarkdown()" disabled>📋 Markdown</button>
+        <button class="export-btn" id="exportJsonBtn" onclick="exportJSON()" disabled>{}  JSON</button>
+        <button class="export-btn" id="exportCsvBtn" onclick="exportCSV()" disabled>📊 CSV</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Waitlist -->
+  <div style="max-width:800px;margin:0 auto;padding:0 20px">
+    <hr class="section-divider" style="margin-top:0;margin-bottom:30px">
+
+    <div class="pricing-section">
+      <h2 class="pricing-heading">Want unlimited access?</h2>
+      <p class="pricing-sub">Fill out the waitlist form and we'll notify you when we open up the full release.</p>
+
+      <div class="pricing-cards">
+
+        <div class="price-card featured">
+          <div class="badge-featured">LIMITED SPOTS</div>
+          <div class="price-tier">Unlimited Access</div>
+          <div class="price-amount" style="font-size:2.4rem;padding:10px 0;color:#c9a227;font-weight:800">Waitlist</div>
+          <div class="price-desc">All 10 AI LLMs. Unlimited searches.<br>Every future update included.<br>Lifetime access — one-time price.</div>
+          <div style="height:18px"></div>
+          <a href="https://forms.gle/WvE9jhJPcMzhf2so6" class="pay-btn primary" target="_blank" rel="noopener">
+            Join the Waitlist
+          </a>
+        </div>
+
+        <div class="price-card featured">
+          <div class="badge-featured">CURRENTLY ACTIVE</div>
+          <div class="price-tier">Free Tier</div>
+          <div class="price-amount" style="font-size:2.4rem;padding:10px 0;color:#c9a227;font-weight:800">Free</div>
+          <div class="price-desc">5 searches per day.<br>All 10 AI LLMs.<br>No sign-up needed.</div>
+          <div style="height:18px"></div>
+          <span class="pay-btn primary" style="cursor:default">Currently Active</span>
+        </div>
+
+      </div>
+    </div>
+
+    <hr class="section-divider" style="margin-top:10px">
+  </div>
+
+  <footer class="footer">
+    &copy; 2026 Testaforte Entertainment &nbsp;&bull;&nbsp; Herculean Multi-LLM Search <span style="color: #888; font-size: 0.85rem;">v3.5</span><br>
+    <a href="/tos.html" style="color: #888; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#c9a227'" onmouseout="this.style.color='#888'">Terms of Service</a>
+    &nbsp;&bull;&nbsp;
+    <a href="/privacy.html" style="color: #888; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#c9a227'" onmouseout="this.style.color='#888'">Privacy Policy</a>
+  </footer>
+
+  <!-- Daily limit overlay -->
+  <div class="locked-overlay" id="lockedOverlay">
+    <div class="locked-box">
+      <div class="locked-icon">⚡</div>
+      <h3 class="locked-title">You've used your 5 free searches</h3>
+      <p class="locked-sub">Come back tomorrow for 5 more free searches — or unlock unlimited access with a single one-time payment.</p>
+      <a id="overlayPayBtn" href="#" class="locked-btn" target="_blank" rel="noopener">
+        Get Unlimited Access — PayPal
+      </a>
+      <span class="locked-dismiss" onclick="dismissOverlay()">Dismiss — I'll come back tomorrow</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <button class="history-toggle" id="historyToggle" onclick="toggleHistory()">📜 History</button>
+  <div class="history-sidebar" id="historySidebar">
+    <div class="history-header">Search History</div>
+    <input type="text" class="history-search" id="historySearch" placeholder="Filter..." onkeyup="filterHistory()">
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+  <script></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <script>
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]);t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(a!==void 0?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return a!=="posthog"&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+" (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys onSessionId".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    posthog.init('phc_zCBWu4fKfFGCok4odo7JfnX7nBaOdw19JXAxUFQ2hjy', { api_host: 'https://app.posthog.com' });
+  </script>
+
+  <script>
+    // ─── CONFIGURATION — update before going live ──────────────────
+    const BACKEND_URL      = '';
+    const DAILY_LIMIT      = 5;
+    const LAUNCH_DATE      = new Date('2026-04-17T00:00:00');
+    const EARLY_BIRD_DAYS  = 7;
+    const EARLY_BIRD_PRICE = 24.99;
+    const REGULAR_PRICE    = 79.99;
+    const PAYPAL_ME        = 'https://www.paypal.me/robvallarelli';
+    // ───────────────────────────────────────────────────────────────
+
+    const LLM_ORDER = ['claude','gpt','gemini','groq','deepseek','openrouter','togetherai','cerebras','qwen','nemotron'];
+    const LLM_INFO  = {
+      claude:     { name: 'Claude',    logo: 'Model Logos/claude.png',     confidence: 92 },
+      gpt:        { name: 'GPT-4o',    logo: 'Model Logos/gpt4.png',       confidence: 88 },
+      gemini:     { name: 'Gemini',    logo: 'Model Logos/gemini.png',     confidence: 85, logoSize: 110 },
+      groq:       { name: 'Groq',      logo: 'Model Logos/groq.png',       confidence: 90 },
+      deepseek:   { name: 'Phi-4',       logo: 'Model Logos/phi4.png',       confidence: 87, logoSize: 110 },
+      openrouter: { name: 'Llama 3',   logo: 'Model Logos/llama.png',      confidence: 84 },
+      togetherai: { name: 'Mistral',   logo: 'Model Logos/mistral.png',    confidence: 86, logoSize: 110 },
+      cerebras:   { name: 'Cerebras',  logo: 'Model Logos/cerebras.png',   confidence: 83, logoSize: 110 },
+      qwen:       { name: 'Qwen 2.5',  logo: 'Model Logos/qwen.png',       confidence: 86 },
+      nemotron:   { name: 'Nemotron',  logo: 'Model Logos/nemotron.png',   confidence: 88, logoSize: 110 },
+    };
+
+    let lastQuery = '';
+    let lastResults = {};
+
+    // ─── Search counter ────────────────────────────────────────────
+    function getUsage() {
+      const today = new Date().toDateString();
+      try {
+        const stored = JSON.parse(localStorage.getItem('herc_usage') || '{}');
+        return stored.date === today ? stored : { date: today, count: 0 };
+      } catch { return { date: today, count: 0 }; }
+    }
+
+    function saveUsage(u) { localStorage.setItem('herc_usage', JSON.stringify(u)); }
+
+    function updateCounterUI() {
+      const usage     = getUsage();
+      const remaining = Math.max(0, DAILY_LIMIT - usage.count);
+      document.getElementById('counterText').textContent =
+        remaining === 0 ? 'No free searches left today' :
+        remaining === 1 ? '1 free search left today'    :
+        `${remaining} free searches left today`;
+      const dots = document.getElementById('counterDots');
+      dots.innerHTML = '';
+      for (let i = 0; i < DAILY_LIMIT; i++) {
+        const d = document.createElement('div');
+        d.className = 'dot' + (i < usage.count ? ' used' : '');
+        dots.appendChild(d);
+      }
+      document.getElementById('goBtn').disabled = remaining === 0;
+    }
+
+    // ─── Early bird pricing ────────────────────────────────────────
+    function setupPricing() {
+      // Pricing hidden until post-FRA (Aug 2028)
+      const earlyBirdBadge = document.getElementById('earlyBirdBadge');
+      const countdown = document.getElementById('countdown');
+      const currentPrice = document.getElementById('currentPrice');
+      const priceStrike = document.getElementById('priceStrike');
+      if (earlyBirdBadge) earlyBirdBadge.style.display = 'none';
+      if (countdown) countdown.textContent = '';
+      if (currentPrice) currentPrice.style.display = 'none';
+      if (priceStrike) priceStrike.style.display = 'none';
+    }
+
+    function startCountdown(endDate) {
+      const pad = n => String(n).padStart(2, '0');
+      const countdownEl = document.getElementById('countdown');
+      function tick() {
+        const diff = endDate - new Date();
+        if (diff <= 0) { setupPricing(); return; }
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000)  / 60000);
+        const s = Math.floor((diff % 60000)    / 1000);
+        const label = d > 0 ? `${d}d ${pad(h)}h ${pad(m)}m ${pad(s)}s` : `${pad(h)}h ${pad(m)}m ${pad(s)}s`;
+        if (countdownEl) countdownEl.textContent = `⏱ Offer ends in: ${label}`;
+      }
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    // ─── PWYW ──────────────────────────────────────────────────────
+    function setAmount(val) { document.getElementById('pwywInput').value = val; syncChips(); }
+
+    function syncChips() {
+      const val = parseFloat(document.getElementById('pwywInput').value);
+      document.querySelectorAll('.pwyw-chip').forEach(c =>
+        c.classList.toggle('active', parseFloat(c.textContent.replace('$','')) === val)
+      );
+    }
+
+    function payWhatYouWant() {
+      const val = parseFloat(document.getElementById('pwywInput').value);
+      if (!val || val < 1) { showToast('Please enter at least $1 — every bit counts!'); return; }
+      posthog.capture('herc_pwyw_click', { amount: val });
+      window.open(`${PAYPAL_ME}/${val.toFixed(2)}`, '_blank', 'noopener');
+    }
+
+    // ─── Cards ────────────────────────────────────────────────────
+    function renderEmptyCards() {
+      document.getElementById('cardsGrid').innerHTML = LLM_ORDER.map(key => {
+        const info = LLM_INFO[key];
+        return `
+          <div class="card" id="card-${key}">
+            <div class="card-header">
+              <div class="card-name"><img src="${info.logo}" alt="${info.name}" title="${info.name}" style="max-width:${info.logoSize||80}px;max-height:${info.logoSize||80}px;width:auto;height:auto;object-fit:contain;border-radius:6px;"></div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+                <span class="confidence-badge">${info.confidence}%</span>
+                <div class="cost-display" id="cost-${key}" style="font-size:0.75rem;color:#c9a227;font-weight:600;">Cost: —</div>
+              </div>
+            </div>
+            <div class="card-body empty" id="body-${key}">Waiting for query…</div>
+            <div class="card-footer">
+              <div style="display:flex;gap:8px;width:100%;justify-content:space-between;align-items:center;">
+                <div class="card-footer-exports">
+                  <button class="copy-btn" id="expMd-${key}" onclick="exportMarkdownModel('${key}')" disabled>📋 MD</button>
+                  <button class="copy-btn" id="expJson-${key}" onclick="exportJSONModel('${key}')" disabled>{} JSON</button>
+                  <button class="copy-btn" id="expCsv-${key}" onclick="exportCSVModel('${key}')" disabled>📊 CSV</button>
+                </div>
+                <button class="copy-btn" id="copy-${key}" onclick="copyCard('${key}')" disabled>Copy</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function showLoadingCards() {
+      const synthCard = document.getElementById('synthesisCard');
+      synthCard.classList.add('visible');
+      const synthBody = document.getElementById('synthesisBody');
+      synthBody.className = 'synthesis-body loading';
+      synthBody.style.color = '#ffffff';
+      synthBody.textContent = 'Synthesizing all responses';
+      LLM_ORDER.forEach(key => {
+        const card = document.getElementById(`card-${key}`);
+        if (card) card.classList.add('loading');
+        const body = document.getElementById(`body-${key}`);
+        body.className = 'card-body';
+        body.innerHTML = Array(4).fill('<div class="skeleton"></div>').join('');
+        document.getElementById(`copy-${key}`).disabled = true;
+        document.getElementById(`expMd-${key}`).disabled = true;
+        document.getElementById(`expJson-${key}`).disabled = true;
+        document.getElementById(`expCsv-${key}`).disabled = true;
+      });
+    }
+
+    function sanitizeMarkdown(content) {
+      if (!content) return content;
+
+      let text = content;
+
+      // Remove (Paid)/(Free) and [Paid]/[Free] badges
+      text = text.replace(/[\[\(]Paid[\]\)]\s*/gi, '').replace(/[\[\(]Free[\]\)]\s*/gi, '');
+
+      // Remove unclosed bold markers: **text without closing **
+      text = text.replace(/\*\*([^*]+)(?!\*\*)/g, '$1');
+
+      // Remove unclosed italic markers: *text without closing *
+      text = text.replace(/(?<!\*)\*([^*]+)(?!\*)/g, '$1');
+
+      // Remove unclosed underscore italics
+      text = text.replace(/_([^_]+)(?!_)/g, '$1');
+
+      // Remove blank list items (lines with just - or * and whitespace)
+      text = text.split('\n').filter(line => {
+        const trimmed = line.trim();
+        return !(trimmed === '-' || trimmed === '*' || trimmed === '- ' || trimmed === '* ');
+      }).join('\n');
+
+      return text;
+    }
+
+    function renderResults(data) {
+      const allParts = [];
+      LLM_ORDER.forEach(key => {
+        const card = document.getElementById(`card-${key}`);
+        if (card) card.classList.remove('loading');
+        const body    = document.getElementById(`body-${key}`);
+        const copyBtn = document.getElementById(`copy-${key}`);
+        const expMdBtn = document.getElementById(`expMd-${key}`);
+        const expJsonBtn = document.getElementById(`expJson-${key}`);
+        const expCsvBtn = document.getElementById(`expCsv-${key}`);
+        const costDisplay = document.getElementById(`cost-${key}`);
+        const r = data[key];
+        if (!r)      {
+          body.className = 'card-body error';
+          body.textContent = 'No response received.';
+          if (costDisplay) costDisplay.textContent = 'Cost: —';
+          return;
+        }
+        if (r.error) {
+          body.className = 'card-body error';
+          body.textContent = `Error: ${r.error}`;
+          if (costDisplay) costDisplay.textContent = 'Cost: —';
+          return;
+        }
+        body.className   = 'card-body';
+        const sanitized  = sanitizeMarkdown(r.content || '(empty response)');
+        body.innerHTML   = DOMPurify.sanitize(marked.parse(sanitized));
+        copyBtn.disabled = false;
+        expMdBtn.disabled = false;
+        expJsonBtn.disabled = false;
+        expCsvBtn.disabled = false;
+        if (costDisplay && r.cost !== undefined) {
+          costDisplay.textContent = `Cost: $${r.cost.toFixed(4)}`;
+        }
+        allParts.push(`=== ${LLM_INFO[key].name} ===\n${r.content}`);
+      });
+      const btn = document.getElementById('copyAllBtn');
+      btn.disabled      = allParts.length === 0;
+      btn.dataset.content = allParts.join('\n\n');
+
+      // Render synthesis
+      const synthBody = document.getElementById('synthesisBody');
+      const synthBtn  = document.getElementById('copySynthBtn');
+      if (data.synthesis && !data.synthesis.error) {
+        synthBody.className = 'synthesis-body';
+        const sanitized = sanitizeMarkdown(data.synthesis.content);
+        synthBody.innerHTML = DOMPurify.sanitize(marked.parse(sanitized));
+        synthBtn.disabled   = false;
+        document.getElementById('expSynthMd').disabled = false;
+        document.getElementById('expSynthJson').disabled = false;
+        document.getElementById('expSynthCsv').disabled = false;
+      } else {
+        synthBody.className = 'synthesis-body loading';
+        synthBody.style.color = '#ffffff';
+        synthBody.textContent = data.synthesis?.error || 'Synthesis unavailable.';
+        synthBtn.disabled   = true;
+        document.getElementById('expSynthMd').disabled = true;
+        document.getElementById('expSynthJson').disabled = true;
+        document.getElementById('expSynthCsv').disabled = true;
+      }
+
+      // Render metrics and enable exports
+      renderMetrics(data);
+    }
+
+    // ─── Query ────────────────────────────────────────────────────
+    async function runQuery() {
+      const query = document.getElementById('queryInput').value.trim();
+      if (!query) return;
+      const usage = getUsage();
+      if (usage.count >= DAILY_LIMIT) { showLockedOverlay(); return; }
+      usage.count++;
+      saveUsage(usage);
+      updateCounterUI();
+      const improvePrompt = document.getElementById('improvePrompt').checked;
+      posthog.capture('herc_search', { query_length: query.length, searches_used: usage.count, improve_prompt: improvePrompt });
+      lastQuery = query;
+      document.getElementById('goBtn').disabled = true;
+      document.getElementById('copyAllBtn').disabled = true;
+      showLoadingCards();
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 60000);
+      try {
+        const resp = await fetch(`${BACKEND_URL}/query`, {
+          method : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body   : JSON.stringify({ query, mode: currentMode, improvePrompt }),
+          signal : controller.signal,
+        });
+        if (!resp.ok) throw new Error(`Server error (${resp.status})`);
+        renderResults(await resp.json());
+      } catch (err) {
+        let msg = 'Error querying LLMs';
+        if (err.name === 'AbortError') msg = 'Request timeout (60s) — server may be overloaded';
+        else if (err.message.includes('Server error')) msg = err.message;
+        else if (err instanceof TypeError) msg = 'Network error — check connection';
+        LLM_ORDER.forEach(key => {
+          const body = document.getElementById(`body-${key}`);
+          body.className  = 'card-body error';
+          body.textContent = msg;
+        });
+      } finally {
+        clearTimeout(timeout);
+        document.getElementById('goBtn').disabled = getUsage().count >= DAILY_LIMIT;
+      }
+    }
+
+    // ─── Copy synthesis ───────────────────────────────────────────
+    async function copySynthesis() {
+      const text = document.getElementById('synthesisBody').textContent;
+      const btn  = document.getElementById('copySynthBtn');
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+      } catch { showToast('Copy failed — select text manually'); }
+    }
+
+    // ─── Copy ─────────────────────────────────────────────────────
+    async function copyCard(key) {
+      const text = document.getElementById(`body-${key}`).textContent;
+      const btn  = document.getElementById(`copy-${key}`);
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+      } catch { showToast('Copy failed — select text manually'); }
+    }
+
+    async function copyAll() {
+      const btn     = document.getElementById('copyAllBtn');
+      const content = btn.dataset.content || '';
+      try {
+        await navigator.clipboard.writeText(content);
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy All'; }, 2200);
+        showToast('All 10 responses copied to clipboard');
+      } catch { showToast('Copy failed — try manually'); }
+    }
+
+    // ─── Overlay / toast ──────────────────────────────────────────
+    function showLockedOverlay() {
+      posthog.capture('herc_paywall_hit');
+      document.getElementById('lockedOverlay').classList.add('visible');
+    }
+    function dismissOverlay()    { document.getElementById('lockedOverlay').classList.remove('visible'); }
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    // ─── PROMPT QUALITY SCORE ─────────────────────────────────────
+    function scorePromptQuality(prompt) {
+      let score = 5;
+      const words = prompt.trim().split(/\s+/).length;
+      const chars = prompt.length;
+      const sentences = (prompt.match(/[.!?]/g) || []).length;
+      const avgWordLen = chars / Math.max(1, words);
+
+      // Length scoring: 15-100 words is ideal
+      if (words >= 15 && words <= 100) {
+        score += 2;
+      } else if (words >= 10 && words < 15) {
+        score += 1;
+      } else if (words > 100 && words <= 200) {
+        score += 0.5;
+      } else if (words < 5 || words > 200) {
+        score -= 1;
+      }
+
+      // Specificity keywords (higher reward for action-oriented terms)
+      const specificityKeywords = ['compare', 'explain', 'analyze', 'define', 'summarize', 'list', 'describe', 'elaborate', 'clarify', 'detail', 'provide', 'generate', 'create', 'suggest', 'recommend'];
+      const hasSpecificity = specificityKeywords.filter(k => prompt.toLowerCase().includes(k)).length;
+      score += Math.min(hasSpecificity * 0.8, 2);
+
+      // Question clarity (presence of question marks)
+      if (prompt.includes('?')) {
+        score += 1;
+      }
+
+      // Punctuation variety (good sign of structured thought)
+      const punctuationMarks = (prompt.match(/[.!?,;:—-]/g) || []).length;
+      if (punctuationMarks >= 2) {
+        score += 0.5;
+      }
+
+      // Capitalization check (proper capitalization = more careful)
+      const capitalizedWords = (prompt.match(/\b[A-Z][a-z]+/g) || []).length;
+      if (capitalizedWords > 0) {
+        score += 0.5;
+      }
+
+      // Word variety (repeat word penalty)
+      const uniqueWords = new Set(prompt.toLowerCase().split(/\s+/)).size;
+      const repetitionRatio = uniqueWords / Math.max(1, words);
+      if (repetitionRatio > 0.7) {
+        score += 1;
+      } else if (repetitionRatio < 0.5) {
+        score -= 0.5;
+      }
+
+      // Avoid vague single-word or very generic prompts
+      if (words === 1) score -= 2;
+      if (prompt.toLowerCase() === prompt.toLowerCase().trim() && words < 3) score -= 1;
+
+      // Cap score at 10
+      return Math.max(0, Math.min(10, score));
+    }
+
+    // ─── METRICS & EXPORT ──────────────────────────────────────────
+    function renderMetrics(data) {
+      const metricsTab = document.getElementById('metricsTab');
+      const metricsGrid = document.getElementById('metricsGrid');
+      lastResults = data;
+
+      let totalTime = 0, totalTokens = 0, totalCost = 0;
+      const metrics = [];
+
+      LLM_ORDER.forEach(key => {
+        const r = data[key];
+        if (r && !r.error) {
+          const time = r.responseTime || 0;
+          const tokens = (r.tokens?.prompt || 0) + (r.tokens?.completion || 0);
+          const cost = r.cost || 0;
+          totalTime += time;
+          totalTokens += tokens;
+          totalCost += cost;
+          metrics.push({ key, time, tokens, cost, name: r.name });
+        }
+      });
+
+      // Prompt Quality Score
+      const promptScore = scorePromptQuality(lastQuery);
+      const promptScoreColor = promptScore >= 8 ? '#4caf50' : promptScore >= 6 ? '#c9a227' : '#ff9800';
+
+      metricsGrid.innerHTML = `
+        <div class="metric-item" style="background: rgba(255,152,0,0.1); border-color: ${promptScoreColor};">
+          <div class="metric-label">Prompt Quality</div>
+          <div class="metric-value" style="color: ${promptScoreColor};">${promptScore.toFixed(1)}/10</div>
+          <div class="metric-sub" style="color: ${promptScoreColor};">${promptScore >= 8 ? 'Excellent' : promptScore >= 6 ? 'Good' : 'Fair'}</div>
+        </div>
+      `;
+
+      metricsGrid.innerHTML += metrics.map(m => `
+        <div class="metric-item">
+          <div class="metric-label">${m.name}</div>
+          <div class="metric-value">${m.time}ms</div>
+          <div class="metric-sub">${m.tokens} tokens</div>
+          <div class="metric-sub">$${m.cost.toFixed(4)}</div>
+        </div>
+      `).join('');
+
+      metricsGrid.innerHTML += `
+        <div class="metric-item" style="background: rgba(201,162,39,0.1); border-color: #c9a227;">
+          <div class="metric-label">Total</div>
+          <div class="metric-value">${totalTime}ms</div>
+          <div class="metric-sub">${totalTokens} tokens</div>
+          <div class="metric-sub">$${totalCost.toFixed(4)}</div>
+        </div>
+      `;
+
+      metricsTab.classList.add('visible');
+      document.querySelectorAll('.export-btn').forEach(btn => btn.disabled = false);
+      document.getElementById('copyMetricsBtn').disabled = false;
+      saveQueryToHistory(lastQuery);
+    }
+
+    function copyMetrics() {
+      if (!lastResults || !lastQuery) return;
+      let text = `HERCULEAN SEARCH RESULTS\nQuery: ${lastQuery}\n\n`;
+      LLM_ORDER.forEach(key => {
+        const r = lastResults[key];
+        if (r && !r.error) {
+          const tokens = (r.tokens?.prompt || 0) + (r.tokens?.completion || 0);
+          text += `${r.name}: ${r.responseTime}ms | ${tokens} tokens | $${r.cost.toFixed(4)}\n`;
+        }
+      });
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyMetricsBtn');
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+      }).catch(() => showToast('Copy failed'));
+    }
+
+    function exportMarkdown() {
+      if (!lastResults || !lastQuery) return;
+      let md = `# Herculean Synthesis Results\n\n**Query:** ${lastQuery}\n\n`;
+      LLM_ORDER.forEach(key => {
+        const r = lastResults[key];
+        if (r && !r.error) {
+          md += `## ${r.name}\n${r.content}\n\n`;
+        }
+      });
+      downloadFile(md, 'herculean-results.md', 'text/markdown');
+    }
+
+    function exportJSON() {
+      if (!lastResults || !lastQuery) return;
+      const json = JSON.stringify({ query: lastQuery, results: lastResults }, null, 2);
+      downloadFile(json, 'herculean-results.json', 'application/json');
+      saveQueryToHistory(lastQuery);
+    }
+
+    function exportCSV() {
+      if (!lastResults || !lastQuery) return;
+      let csv = 'Query,Model,Response Time (ms),Tokens,Cost\n';
+      LLM_ORDER.forEach(key => {
+        const r = lastResults[key];
+        if (r && !r.error) {
+          csv += `"${lastQuery.replace(/"/g, '""')}","${r.name}",${r.responseTime || 0},${(r.tokens?.prompt || 0) + (r.tokens?.completion || 0)},${(r.cost || 0).toFixed(4)}\n`;
+        }
+      });
+      downloadFile(csv, 'herculean-results.csv', 'text/csv');
+      saveQueryToHistory(lastQuery);
+    }
+
+    function exportMarkdownModel(key) {
+      if (!lastResults || !lastQuery) return;
+      const r = lastResults[key];
+      if (!r || r.error) { showToast('No data for this model'); return; }
+      const md = `# ${r.name} Response\n\n**Query:** ${lastQuery}\n\n${r.content}`;
+      downloadFile(md, `herculean-${key}.md`, 'text/markdown');
+      saveQueryToHistory(lastQuery);
+    }
+
+    function exportJSONModel(key) {
+      if (!lastResults || !lastQuery) return;
+      const r = lastResults[key];
+      if (!r || r.error) { showToast('No data for this model'); return; }
+      const json = JSON.stringify({ query: lastQuery, model: r.name, response: r, responseTime: r.responseTime, tokens: r.tokens, cost: r.cost }, null, 2);
+      downloadFile(json, `herculean-${key}.json`, 'application/json');
+      saveQueryToHistory(lastQuery);
+    }
+
+    function exportCSVModel(key) {
+      if (!lastResults || !lastQuery) return;
+      const r = lastResults[key];
+      if (!r || r.error) { showToast('No data for this model'); return; }
+      const csv = `Query,Model,Response Time (ms),Tokens,Cost\n"${lastQuery.replace(/"/g, '""')}","${r.name}",${r.responseTime || 0},${(r.tokens?.prompt || 0) + (r.tokens?.completion || 0)},${(r.cost || 0).toFixed(4)}`;
+      downloadFile(csv, `herculean-${key}.csv`, 'text/csv');
+      saveQueryToHistory(lastQuery);
+    }
+
+    function exportMarkdownSynth() {
+      const synthBody = document.getElementById('synthesisBody');
+      if (!synthBody.textContent || !lastQuery) return;
+      const md = `# Herculean Synthesis\n\n**Query:** ${lastQuery}\n\n${synthBody.textContent}`;
+      downloadFile(md, 'herculean-synthesis.md', 'text/markdown');
+    }
+
+    function exportJSONSynth() {
+      const synthBody = document.getElementById('synthesisBody');
+      if (!synthBody.textContent || !lastQuery) return;
+      const json = JSON.stringify({ query: lastQuery, synthesis: synthBody.textContent }, null, 2);
+      downloadFile(json, 'herculean-synthesis.json', 'application/json');
+    }
+
+    function exportCSVSynth() {
+      const synthBody = document.getElementById('synthesisBody');
+      if (!synthBody.textContent || !lastQuery) return;
+      const csv = `Query,Synthesis\n"${lastQuery.replace(/"/g, '""')}","${synthBody.textContent.replace(/"/g, '""')}"`;
+      downloadFile(csv, 'herculean-synthesis.csv', 'text/csv');
+    }
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded ${filename}`);
+    }
+
+    // ─── HISTORY (IndexedDB) ────────────────────────────────────────
+    let historyDb = null;
+    let allHistory = [];
+
+    function initHistory() {
+      const req = indexedDB.open('HerculeanDB', 1);
+      req.onupgradeneeded = e => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('queries')) {
+          db.createObjectStore('queries', { keyPath: 'id', autoIncrement: true });
+        }
+      };
+      req.onsuccess = e => {
+        historyDb = e.target.result;
+        loadHistory();
+      };
+      req.onerror = () => console.log('IndexedDB error');
+    }
+
+    function saveQueryToHistory(query) {
+      if (!historyDb || !query.trim()) return;
+      const tx = historyDb.transaction(['queries'], 'readwrite');
+      const store = tx.objectStore('queries');
+      store.add({ query: query.trim(), timestamp: Date.now() });
+      loadHistory();
+    }
+
+    function loadHistory() {
+      if (!historyDb) return;
+      const tx = historyDb.transaction(['queries'], 'readonly');
+      const store = tx.objectStore('queries');
+      const req = store.getAll();
+      req.onsuccess = e => {
+        allHistory = e.target.result.sort((a, b) => b.timestamp - a.timestamp);
+        renderHistory(allHistory);
+      };
+    }
+
+    function renderHistory(items) {
+      const list = document.getElementById('historyList');
+      list.innerHTML = items.map((h, i) => `
+        <div class="history-item" data-query="${h.query.replace(/"/g, '&quot;')}" title="${h.query}">
+          ${h.query.substring(0, 40)}${h.query.length > 40 ? '…' : ''}
+        </div>
+      `).join('');
+      list.querySelectorAll('.history-item').forEach(item => {
+        item.onclick = () => loadHistoryQuery(item.dataset.query);
+      });
+    }
+
+    function filterHistory() {
+      const search = document.getElementById('historySearch').value.toLowerCase();
+      const filtered = allHistory.filter(h => h.query.toLowerCase().includes(search));
+      renderHistory(filtered);
+    }
+
+    function loadHistoryQuery(query) {
+      document.getElementById('queryInput').value = query;
+      toggleHistory();
+      runQuery();
+    }
+
+    function toggleHistory() {
+      const sidebar = document.getElementById('historySidebar');
+      sidebar.classList.toggle('visible');
+    }
+
+    window.__clearDaily = () => { localStorage.removeItem('herc_usage'); updateCounterUI(); console.log('Daily counter cleared'); };
+
+    // ─── Mode Switching ────────────────────────────────────────────
+    const modeConfig = {
+      synthesis: {
+        label: 'Synthesis',
+        placeholder: 'Ask 10 LLMs and synthesize one definitive answer',
+        height: '100px'
+      },
+      debate: {
+        label: 'Debate',
+        placeholder: 'What topic or claim do you want explored from multiple angles?',
+        height: '100px'
+      },
+      consistency: {
+        label: 'Consistency',
+        placeholder: 'Enter a claim or question to check for LLM agreement',
+        height: '100px'
+      },
+      code: {
+        label: 'Code Review',
+        placeholder: 'Paste code for security, performance, readability & architecture review',
+        height: '180px'
+      },
+      optimizer: {
+        label: 'Prompt Optimizer',
+        placeholder: 'Enter your prompt — get optimization suggestions from all 10 LLMs',
+        height: '140px'
+      }
+    };
+
+    let currentMode = 'synthesis';
+
+    function switchMode(mode) {
+      currentMode = mode;
+      const input = document.getElementById('queryInput');
+      const config = modeConfig[mode];
+
+      input.placeholder = config.placeholder;
+      input.style.height = config.height;
+      input.value = '';
+
+      document.querySelectorAll('.mode-tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.mode === mode);
+      });
+
+      document.getElementById('promptScoreDisplay').style.display = 'none';
+    }
+
+    // ─── Real-time Prompt Quality Display ──────────────────────────
+    document.getElementById('queryInput').addEventListener('input', () => {
+      const query = document.getElementById('queryInput').value.trim();
+      const display = document.getElementById('promptScoreDisplay');
+      const scoreValue = document.getElementById('promptScoreValue');
+      if (!query) {
+        display.style.display = 'none';
+        return;
+      }
+      const score = scorePromptQuality(query);
+      const color = score >= 8 ? '#4caf50' : score >= 6 ? '#c9a227' : '#ff9800';
+      scoreValue.textContent = score.toFixed(1);
+      scoreValue.style.color = color;
+      display.style.display = 'block';
+    });
+
+    // ─── Enter key submission ──────────────────────────────────────
+    // ─── Init ─────────────────────────────────────────────────────
+    renderEmptyCards();
+    initHistory();
+    document.getElementById('historyToggle').style.display = '';
+    updateCounterUI();
+    setupPricing();
+  </script>
+
+</body>
+</html>
