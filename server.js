@@ -22,7 +22,12 @@ if (process.env.MAINTENANCE === 'true') {
   process.exit(0);
 }
 
-const SYSTEM_PROMPT = 'You are a helpful, knowledgeable, and practical assistant. Answer all questions directly, thoroughly, and with useful actionable information. Do not refuse reasonable requests or add unnecessary caveats. Be concise but complete.';
+const SYSTEM_PROMPT = `You are a code expert. For code review: output ONLY issues and fixes in this format:
+**Security:** [bullets only, skip header if none]
+**Performance:** [bullets only, skip header if none]
+**Readability:** [bullets only, skip header if none]
+**Architecture:** [bullets only, skip header if none]
+For searches: answer directly in 1-2 sentences max. No preamble, no caveats.`;
 
 // 10 LLM Models: 5 General + 5 Coding (HerculeanDev)
 const APIs = {
