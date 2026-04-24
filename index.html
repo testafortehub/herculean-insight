@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Herculean — Ask 10 AI LLMs at Once</title>
+  <title>HerculeanDev — Multi-LLM Code Search & Review</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -834,7 +834,7 @@
   <div class="site-header">
     <div class="header-deco header-deco-left"></div>
     <div class="header-text-wrap">
-      <div class="header-title">HERCULEAN</div>
+      <div class="header-title">HERCULEANDEV</div>
       <div class="header-sub">MULTI-LLM SEARCH</div>
     </div>
     <div class="header-deco header-deco-right"></div>
@@ -843,7 +843,7 @@
   <div class="container">
 
     <div class="search-section">
-      <p class="tagline">Ask 10 Leading AI LLMs At Once — Compare, Copy, Conquer.</p>
+      <p class="tagline">5 Coding AI Models — Search, Review, Debug Code.</p>
       <div class="mode-tabs">
         <button class="mode-tab active" data-mode="search" onclick="switchMode('search')">Basic Search</button>
         <button class="mode-tab" data-mode="code" onclick="switchMode('code')">Code Review</button>
@@ -854,7 +854,7 @@
         <textarea
           id="queryInput"
           class="search-input"
-          placeholder="I want to learn the meaning of life :)"
+          placeholder="Paste code or ask a coding question..."
           maxlength="2000"
         ></textarea>
       </div>
@@ -1010,23 +1010,26 @@
     const PAYPAL_ME        = 'https://www.paypal.me/robvallarelli';
     // ───────────────────────────────────────────────────────────────
 
-    const LLM_ORDER = ['claude','gpt','gemini','groq','deepseek','openrouter','togetherai','cerebras','qwen','nemotron'];
+    const LLM_ORDER = ['coder33b','codelllama','coding_asst','aiml_debug','qwen_coder'];
     const LLM_INFO  = {
-      claude:     { name: 'Claude',    logo: 'Model Logos/claude.png',     confidence: 92 },
-      gpt:        { name: 'GPT-4o',    logo: 'Model Logos/gpt4.png',       confidence: 88 },
-      gemini:     { name: 'Gemini',    logo: 'Model Logos/gemini.png',     confidence: 85, logoSize: 110 },
-      groq:       { name: 'Groq',      logo: 'Model Logos/groq.png',       confidence: 90 },
-      deepseek:   { name: 'Phi-4',       logo: 'Model Logos/phi4.png',       confidence: 87, logoSize: 110 },
-      openrouter: { name: 'Llama 3',   logo: 'Model Logos/llama.png',      confidence: 84, logoSize: 110 },
-      togetherai: { name: 'Mistral',   logo: 'Model Logos/mistral.png',    confidence: 86, logoSize: 110 },
-      cerebras:   { name: 'Cerebras',  logo: 'Model Logos/cerebras.png',   confidence: 83, logoSize: 110 },
-      qwen:       { name: 'Qwen 2.5',  logo: 'Model Logos/qwen.png',       confidence: 86 },
-      nemotron:   { name: 'Nemotron',  logo: 'Model Logos/nemotron.png',   confidence: 88, logoSize: 110 },
-      gropov2:    { name: 'GRPO v2',   icon: '📊', confidence: 89, logoSize: 110 },
+      coder33b:      { name: 'Coder 33B',         icon: '⚙️', confidence: 94 },
+      codelllama:    { name: 'CodeLlama',         icon: '🦙', confidence: 91 },
+      coding_asst:   { name: 'Coding Assistant',  icon: '👨‍💻', confidence: 89 },
+      aiml_debug:    { name: 'AI/ML Code Debug',  icon: '🔧', confidence: 90 },
+      qwen_coder:    { name: 'Qwen 2.5 Coder 7B', icon: '⚡', confidence: 88 },
     };
 
     let lastQuery = '';
     let lastResults = {};
+    let currentMode = 'search';
+
+    // ─── Mode switching ────────────────────────────────────────────
+    function switchMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.mode === mode);
+      });
+    }
 
     // ─── Search counter ────────────────────────────────────────────
     function isAdmin() {
