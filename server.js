@@ -22,17 +22,22 @@ if (process.env.MAINTENANCE === 'true') {
   process.exit(0);
 }
 
-const SYSTEM_PROMPT = `You are a code expert. For code review: output ONLY issues and fixes in this format:
-**Security:** [bullets only, skip header if none]
-**Performance:** [bullets only, skip header if none]
-**Readability:** [bullets only, skip header if none]
-**Architecture:** [bullets only, skip header if none]
-For searches: answer directly in 1-2 sentences max. No preamble, no caveats.`;
+const SYSTEM_PROMPT = `You are a helpful assistant.
+
+For searches:
+DO NOT improve, refactor, or modify code. Simply answer questions in 1-2 sentences. No preamble, no analysis, no explanations.
+
+For code review:
+CRITICAL: Output ONLY the sections below. NO preamble, NO explanation, NO extra text.
+**Security:** [list only critical/high issues, use bullets (- or •), skip if none]
+**Performance:** [list only major bottlenecks, use bullets, skip if none]
+**Readability:** [list only clarity/naming issues, use bullets, skip if none]
+**Architecture:** [list only design flaws, use bullets, skip if none]`;
 
 // 10 LLM Models: 5 General + 5 Coding (HerculeanDev)
 const APIs = {
   // General models
-  claude:        { key: process.env.CLAUDE_API_KEY, model: 'claude-opus', provider: 'anthropic' },
+  grok:          { key: process.env.OPENROUTER_API_KEY, model: 'xai/grok-2-1212', provider: 'openrouter' },
   gpt4:          { key: process.env.GPT_API_KEY, model: 'gpt-4o', provider: 'openai' },
   mistral:       { key: process.env.OPENROUTER_API_KEY, model: 'mistralai/mistral-large', provider: 'openrouter' },
   qwen:          { key: process.env.OPENROUTER_API_KEY, model: 'qwen/qwen-2.5-72b-instruct', provider: 'openrouter' },
@@ -113,7 +118,7 @@ app.post('/query', async (req, res) => {
 
   const calls = [
     // General models
-    { key: 'claude',    fn: callClaude,       ms: 60000 },
+    { key: 'grok',      fn: callGrok,         ms: 60000 },
     { key: 'gpt4',      fn: callGPT4,         ms: 60000 },
     { key: 'mistral',   fn: callMistral,      ms: 60000 },
     { key: 'qwen',      fn: callQwen,         ms: 90000 },
@@ -138,80 +143,6 @@ app.post('/query', async (req, res) => {
       results[key] = { error: detail, responseTime: Date.now() - startTime };
     }
   }));
-
-  const successfulResponses = Object.keys(results)
-    .filter(k => results[k] && !results[k].error)
-    .map(k => `### ${results[k].name}\n${results[k].content}`)
-    .join('\n\n');
-
-  // For code mode: find strongest response (first successful one with best quality)
-  let strongestModel = null;
-  let strongestReason = '';
-  if (mode === 'code') {
-    const successful = Object.keys(results).filter(k => results[k] && !results[k].error);
-    if (successful.length > 0) {
-      strongestModel = successful[0];
-      const resp = results[strongestModel];
-      const hasErrors = (resp.content.match(/error|critical|vulnerability|bug/gi) || []).length;
-      const hasRecommendations = (resp.content.match(/recommend|should|consider|improve/gi) || []).length;
-      strongestReason = hasErrors > 0 ? `identified ${hasErrors} critical security issues` :
-                        hasRecommendations > 0 ? `provided detailed improvement recommendations` :
-                        `offered comprehensive code analysis`;
-    }
-  }
-
-  if (successfulResponses) {
-    try {
-      const synthesisPrompts = {
-        synthesis: {
-          system: 'You synthesize responses from multiple AI models into one definitive answer. Be direct, comprehensive, and well-structured. Do not mention the individual models by name. Just provide the best possible answer.',
-          user: `Original question: ${query}\n\nResponses from 10 AI models:\n\n${successfulResponses}\n\nProvide a Herculean Synthesis — the single best answer distilled from all of the above.`
-        },
-        debate: {
-          system: 'Synthesize these diverse perspectives into a balanced summary. Identify areas of agreement, disagreement, and the strongest arguments from each angle. Be objective and fair to all viewpoints.',
-          user: `Original topic: ${query}\n\nPerspectives from 10 AI models:\n\n${successfulResponses}\n\nSynthesized Debate Summary:\n1. Areas of agreement\n2. Key disagreements\n3. Strongest arguments per perspective`
-        },
-        consistency: {
-          system: 'Analyze these responses to identify consistency and inconsistency patterns. Flag any contradictions or hallucinations. Determine which models agree and which diverge.',
-          user: `Claim to verify: "${query}"\n\nResponses from 10 AI models:\n\n${successfulResponses}\n\nConsistency Analysis:\n- Agreement rate\n- Key contradictions\n- Confidence assessment`
-        },
-        code: {
-          system: 'Synthesize code review feedback from multiple models into a comprehensive security and quality report. Prioritize by severity (critical → minor).',
-          user: `Code review findings from 10 AI models:\n\n${successfulResponses}\n\nComprehensive Code Review Summary:\n1. Critical Issues\n2. Performance Issues\n3. Readability/Architecture\n4. Best Practices`
-        },
-        optimizer: {
-          system: 'Synthesize prompt improvement suggestions into one definitive optimization guide. Highlight the most impactful improvements.',
-          user: `Original prompt: "${query}"\n\nOptimization suggestions from 10 AI models:\n\n${successfulResponses}\n\nTop 5 Improvements for Prompt Optimization`
-        }
-      };
-
-      const synthPrompt = synthesisPrompts[mode] || synthesisPrompts.synthesis;
-      const synthResponse = await Promise.race([
-        axios.post('https://api.openai.com/v1/chat/completions', {
-          model: 'gpt-4o',
-          max_tokens: 1500,
-          messages: [
-            { role: 'system', content: synthPrompt.system },
-            { role: 'user', content: synthPrompt.user }
-          ],
-        }, {
-          headers: { 'Authorization': `Bearer ${APIs.gpt4.key}` },
-        }),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('Synthesis timeout')), 15000))
-      ]);
-      let synthContent = synthResponse.data.choices?.[0]?.message?.content || ''; // Works for both Anthropic and OpenAI
-
-      // For code mode: prepend strongest model line
-      if (mode === 'code' && strongestModel) {
-        const modelName = results[strongestModel].name;
-        synthContent = `The leading response for this prompt came from ${modelName} because it ${strongestReason}\n\n${synthContent}`;
-      }
-
-      results.synthesis = { content: synthContent };
-    } catch (e) {
-      results.synthesis = { error: 'Synthesis unavailable' };
-    }
-  }
 
   res.json(results);
   } catch (err) {
@@ -238,12 +169,12 @@ Original prompt: "${prompt}"
 
 Provide ONLY the improved prompt, nothing else. Do not include explanations or metadata. Return the improved prompt as-is, ready to use.`;
 
-    const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-      model: APIs.claude.model,
+    const response = await axios.post('https://api.openai.com/v1/chat/completions', {
+      model: APIs.gpt4.model,
       messages: [{ role: 'user', content: improvementPrompt }],
       max_tokens: 1000,
     }, {
-      headers: { 'Authorization': `Bearer ${APIs.claude.key}` },
+      headers: { 'Authorization': `Bearer ${APIs.gpt4.key}` },
     });
 
     const improved = response.data.choices?.[0]?.message?.content || '';
@@ -342,22 +273,20 @@ async function callQwenCoder(query) {
 }
 
 // ─── General Models ───────────────────────────────────────────────
-async function callClaude(query) {
-  console.log('[callClaude] Calling with model:', APIs.claude.model, 'via Anthropic');
-  const response = await axios.post('https://api.anthropic.com/v1/messages', {
-    model: APIs.claude.model,
+async function callGrok(query) {
+  const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
+    model: APIs.grok.model,
+    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
     max_tokens: 2000,
-    system: SYSTEM_PROMPT,
-    messages: [{ role: 'user', content: query }],
   }, {
-    headers: { 'x-api-key': APIs.claude.key, 'anthropic-version': '2023-06-01' },
+    headers: { 'Authorization': `Bearer ${APIs.grok.key}` },
   });
   const usage = response.data.usage || {};
   return {
-    name: 'Claude 3.5 Sonnet', icon: '🧠', confidence: 95,
-    content: response.data.content?.[0]?.text || '',
-    tokens: { prompt: usage.input_tokens || 0, completion: usage.output_tokens || 0 },
-    cost: (usage.input_tokens || 0) * 3 / 1000000 + (usage.output_tokens || 0) * 15 / 1000000
+    name: 'Grok 2', icon: '🧠', confidence: 93,
+    content: response.data.choices?.[0]?.message?.content || '',
+    tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
+    cost: (usage.prompt_tokens || 0) * 2 / 1000000 + (usage.completion_tokens || 0) * 6 / 1000000
   };
 }
 

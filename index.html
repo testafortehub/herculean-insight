@@ -175,8 +175,8 @@
 
     .mode-tab.active {
       border-color: #c9a227;
-      color: #c9a227;
-      background: rgba(201, 162, 39, 0.1);
+      color: #ffffff;
+      background: #c9a227;
     }
 
     /* ── Search counter ── */
@@ -895,24 +895,6 @@
     <button class="copy-all-btn" id="copyAllBtn" onclick="copyAll()" disabled>Copy All</button>
   </div>
 
-  <div id="synthesisCard">
-    <div class="synthesis-header">
-      <span style="font-size:1.4rem">⚡</span>
-      <span class="synthesis-title">Herculean Synthesis</span>
-    </div>
-    <div class="synthesis-body" id="synthesisBody"></div>
-    <div class="card-footer" style="margin-top:14px;">
-      <div style="display:flex;gap:8px;width:100%;justify-content:space-between;align-items:center;">
-        <div class="card-footer-exports">
-          <button class="copy-btn" id="expSynthMd" onclick="exportMarkdownSynth()" disabled>📋 MD</button>
-          <button class="copy-btn" id="expSynthJson" onclick="exportJSONSynth()" disabled>{} JSON</button>
-          <button class="copy-btn" id="expSynthCsv" onclick="exportCSVSynth()" disabled>📊 CSV</button>
-        </div>
-        <button class="copy-btn" id="copySynthBtn" onclick="copySynthesis()" disabled>Copy</button>
-      </div>
-    </div>
-  </div>
-
   <div class="cards-grid" id="cardsGrid"></div>
 
   <div class="container">
@@ -1012,12 +994,12 @@
     // ───────────────────────────────────────────────────────────────
 
     const LLM_ORDER = [
-      'claude', 'gpt4', 'mistral', 'qwen', 'nemotron',
+      'grok', 'gpt4', 'mistral', 'qwen', 'nemotron',
       'coder33b', 'codelllama', 'coding_asst', 'aiml_debug', 'qwen_coder'
     ];
     const LLM_INFO  = {
       // General models
-      claude:        { name: 'Claude 3.5 Sonnet',  logo: 'Model Logos/claude.png', confidence: 96, mode: 'search' },
+      grok:          { name: 'Grok 2',               logo: 'Model Logos/grok.png', confidence: 93, mode: 'search' },
       gpt4:          { name: 'GPT-4o',             logo: 'Model Logos/gpt4.png', confidence: 95, mode: 'search' },
       mistral:       { name: 'Mistral Large',      logo: 'Model Logos/mistral.png', confidence: 90, mode: 'search' },
       qwen:          { name: 'Qwen 2.5 72B',       logo: 'Model Logos/qwen.png', confidence: 91, mode: 'search' },
@@ -1124,11 +1106,10 @@
       const entry = {
         query: lastQuery,
         timestamp: new Date().toISOString(),
-        synthesis: data.synthesis?.text || '',
         topResponses: {}
       };
       LLM_ORDER.slice(0, 2).forEach(key => {
-        if (data[key]?.text) entry.topResponses[key] = data[key].text.substring(0, 200);
+        if (data[key]?.content) entry.topResponses[key] = data[key].content.substring(0, 200);
       });
       searches.unshift(entry);
       if (searches.length > 20) searches.pop();
@@ -1264,9 +1245,6 @@
     }
 
     function showLoadingCards() {
-      const synthBody = document.getElementById('synthesisBody');
-      synthBody.className = 'synthesis-body loading';
-      synthBody.innerHTML = 'Synthesizing Responses<span class="dots-placeholder"></span>';
       LLM_ORDER.forEach(key => {
         const info = LLM_INFO[key];
         // Only show loading for models matching the current mode
@@ -1354,27 +1332,6 @@
       btn.disabled      = allParts.length === 0;
       btn.dataset.content = allParts.join('\n\n');
 
-      // Render synthesis
-      const synthBody = document.getElementById('synthesisBody');
-      const synthBtn  = document.getElementById('copySynthBtn');
-      if (data.synthesis && !data.synthesis.error) {
-        synthBody.className = 'synthesis-body';
-        const sanitized = sanitizeMarkdown(data.synthesis.content);
-        synthBody.innerHTML = DOMPurify.sanitize(marked.parse(sanitized));
-        synthBtn.disabled   = false;
-        document.getElementById('expSynthMd').disabled = false;
-        document.getElementById('expSynthJson').disabled = false;
-        document.getElementById('expSynthCsv').disabled = false;
-      } else {
-        synthBody.className = 'synthesis-body loading';
-        synthBody.style.color = '#ffffff';
-        synthBody.textContent = data.synthesis?.error || 'Synthesis unavailable.';
-        synthBtn.disabled   = true;
-        document.getElementById('expSynthMd').disabled = true;
-        document.getElementById('expSynthJson').disabled = true;
-        document.getElementById('expSynthCsv').disabled = true;
-      }
-
       // Render metrics and enable exports
       saveCurrentSearch(data);
       renderMetrics(data, lastQuery);
@@ -1441,18 +1398,6 @@
         clearTimeout(timeout);
         document.getElementById('goBtn').disabled = getUsage().count >= DAILY_LIMIT;
       }
-    }
-
-    // ─── Copy synthesis ───────────────────────────────────────────
-    async function copySynthesis() {
-      const text = document.getElementById('synthesisBody').textContent;
-      const btn  = document.getElementById('copySynthBtn');
-      try {
-        await navigator.clipboard.writeText(text);
-        btn.textContent = 'Copied!';
-        btn.classList.add('copied');
-        setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
-      } catch { showToast('Copy failed — select text manually'); }
     }
 
     // ─── Copy ─────────────────────────────────────────────────────
@@ -1685,27 +1630,6 @@
       const csv = `Query,Model,Response Time (ms),Tokens,Cost\n"${lastQuery.replace(/"/g, '""')}","${r.name}",${r.responseTime || 0},${(r.tokens?.prompt || 0) + (r.tokens?.completion || 0)},${(r.cost || 0).toFixed(4)}`;
       downloadFile(csv, `herculean-${key}.csv`, 'text/csv');
       saveQueryToHistory(lastQuery);
-    }
-
-    function exportMarkdownSynth() {
-      const synthBody = document.getElementById('synthesisBody');
-      if (!synthBody.textContent || !lastQuery) return;
-      const md = `# Herculean Synthesis\n\n**Query:** ${lastQuery}\n\n${synthBody.textContent}`;
-      downloadFile(md, 'herculean-synthesis.md', 'text/markdown');
-    }
-
-    function exportJSONSynth() {
-      const synthBody = document.getElementById('synthesisBody');
-      if (!synthBody.textContent || !lastQuery) return;
-      const json = JSON.stringify({ query: lastQuery, synthesis: synthBody.textContent }, null, 2);
-      downloadFile(json, 'herculean-synthesis.json', 'application/json');
-    }
-
-    function exportCSVSynth() {
-      const synthBody = document.getElementById('synthesisBody');
-      if (!synthBody.textContent || !lastQuery) return;
-      const csv = `Query,Synthesis\n"${lastQuery.replace(/"/g, '""')}","${synthBody.textContent.replace(/"/g, '""')}"`;
-      downloadFile(csv, 'herculean-synthesis.csv', 'text/csv');
     }
 
     function downloadFile(content, filename, type) {
