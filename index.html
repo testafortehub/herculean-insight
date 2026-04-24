@@ -1010,13 +1010,23 @@
     const PAYPAL_ME        = 'https://www.paypal.me/robvallarelli';
     // ───────────────────────────────────────────────────────────────
 
-    const LLM_ORDER = ['coder33b','codelllama','coding_asst','aiml_debug','qwen_coder'];
+    const LLM_ORDER = [
+      'claude', 'gpt4', 'gemini', 'grok', 'mistral',
+      'coder33b', 'codelllama', 'coding_asst', 'aiml_debug', 'qwen_coder'
+    ];
     const LLM_INFO  = {
-      coder33b:      { name: 'Coder 33B',         icon: '⚙️', confidence: 94 },
-      codelllama:    { name: 'CodeLlama',         icon: '🦙', confidence: 91 },
-      coding_asst:   { name: 'Coding Assistant',  icon: '👨‍💻', confidence: 89 },
-      aiml_debug:    { name: 'AI/ML Code Debug',  icon: '🔧', confidence: 90 },
-      qwen_coder:    { name: 'Qwen 2.5 Coder 7B', icon: '⚡', confidence: 88 },
+      // General models
+      claude:        { name: 'Claude 3.5 Sonnet',  icon: '🧠', confidence: 96, mode: 'general' },
+      gpt4:          { name: 'GPT-4o',             icon: '🤖', confidence: 95, mode: 'general' },
+      gemini:        { name: 'Gemini 2.0 Flash',   icon: '✨', confidence: 93, mode: 'general' },
+      grok:          { name: 'Grok 2',             icon: '⚡', confidence: 92, mode: 'general' },
+      mistral:       { name: 'Mistral Large',      icon: '🎯', confidence: 90, mode: 'general' },
+      // Coding models
+      coder33b:      { name: 'Coder 33B',         icon: '⚙️', confidence: 94, mode: 'coding' },
+      codelllama:    { name: 'CodeLlama',         icon: '🦙', confidence: 91, mode: 'coding' },
+      coding_asst:   { name: 'Coding Assistant',  icon: '👨‍💻', confidence: 89, mode: 'coding' },
+      aiml_debug:    { name: 'AI/ML Code Debug',  icon: '🔧', confidence: 90, mode: 'coding' },
+      qwen_coder:    { name: 'Qwen 2.5 Coder 7B', icon: '⚡', confidence: 88, mode: 'coding' },
     };
 
     let lastQuery = '';
@@ -1028,6 +1038,14 @@
       currentMode = mode;
       document.querySelectorAll('.mode-tab').forEach(tab => {
         tab.classList.toggle('active', tab.dataset.mode === mode);
+      });
+      // Filter and show cards for the selected mode
+      LLM_ORDER.forEach(key => {
+        const card = document.getElementById(`card-${key}`);
+        const info = LLM_INFO[key];
+        if (card && info) {
+          card.style.display = info.mode === mode ? 'block' : 'none';
+        }
       });
     }
 
@@ -1212,8 +1230,9 @@
     function renderEmptyCards() {
       document.getElementById('cardsGrid').innerHTML = LLM_ORDER.map(key => {
         const info = LLM_INFO[key];
+        const isVisible = info.mode === currentMode ? 'block' : 'none';
         return `
-          <div class="card" id="card-${key}">
+          <div class="card" id="card-${key}" style="display:${isVisible};">
             <div class="card-header">
               <div class="card-name"><img src="${info.logo}" alt="${info.name}" title="${info.name}" style="max-width:${info.logoSize||80}px;max-height:${info.logoSize||80}px;width:auto;height:auto;object-fit:contain;border-radius:6px;"></div>
               <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
@@ -1241,6 +1260,10 @@
       synthBody.className = 'synthesis-body loading';
       synthBody.innerHTML = 'Synthesizing Responses<span class="dots-placeholder"></span>';
       LLM_ORDER.forEach(key => {
+        const info = LLM_INFO[key];
+        // Only show loading for models matching the current mode
+        if (info.mode !== currentMode) return;
+
         const card = document.getElementById(`card-${key}`);
         if (card) card.classList.add('loading');
         const body = document.getElementById(`body-${key}`);
@@ -1282,6 +1305,10 @@
     function renderResults(data) {
       const allParts = [];
       LLM_ORDER.forEach(key => {
+        const info = LLM_INFO[key];
+        // Only render results for models matching the current mode
+        if (info.mode !== currentMode) return;
+
         const card = document.getElementById(`card-${key}`);
         if (card) card.classList.remove('loading');
         const body    = document.getElementById(`body-${key}`);

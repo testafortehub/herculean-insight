@@ -24,18 +24,20 @@ if (process.env.MAINTENANCE === 'true') {
 
 const SYSTEM_PROMPT = 'You are a helpful, knowledgeable, and practical assistant. Answer all questions directly, thoroughly, and with useful actionable information. Do not refuse reasonable requests or add unnecessary caveats. Be concise but complete.';
 
-// 10 LLM API Keys from .env
+// 10 LLM Models: 5 General + 5 Coding (HerculeanDev)
 const APIs = {
-  claude:    { key: process.env.OPENROUTER_API_KEY,  model: 'anthropic/claude-3-haiku' },
-  gpt:       { key: process.env.GPT_API_KEY,        model: 'gpt-4o-mini' },
-  gemini:    { key: process.env.OPENROUTER_API_KEY, model: 'google/gemini-2.0-flash-lite-001' },
-  groq:      { key: process.env.GROQ_API_KEY,       model: 'llama-3.1-8b-instant' },
-  deepseek:  { key: process.env.OPENROUTER_API_KEY, model: 'microsoft/phi-4' },
-  openrouter:{ key: process.env.OPENROUTER_API_KEY, model: 'meta-llama/llama-3.1-8b-instruct' },
-  togetherai:{ key: process.env.OPENROUTER_API_KEY, model: 'mistralai/mixtral-8x22b-instruct' },
-  cerebras:  { key: process.env.CEREBRAS_API_KEY,   model: 'llama3.1-8b' },
-  qwen:      { key: process.env.OPENROUTER_API_KEY, model: 'qwen/qwen-2.5-72b-instruct' },
-  nemotron:  { key: process.env.OPENROUTER_API_KEY, model: 'nvidia/llama-3.1-nemotron-70b-instruct' },
+  // General models
+  claude:        { key: process.env.CLAUDE_API_KEY, model: 'claude-3-5-sonnet-20241022', provider: 'anthropic' },
+  gpt4:          { key: process.env.GPT_API_KEY, model: 'gpt-4o', provider: 'openai' },
+  gemini:        { key: process.env.GEMINI_API_KEY, model: 'gemini-2.0-flash', provider: 'google' },
+  grok:          { key: process.env.GROQ_API_KEY, model: 'grok-2-1212', provider: 'groq' },
+  mistral:       { key: process.env.OPENROUTER_API_KEY, model: 'mistralai/mistral-large', provider: 'openrouter' },
+  // Coding models
+  coder33b:      { key: process.env.OPENROUTER_API_KEY, model: 'bigcode/starcoder-2-15b', provider: 'openrouter' },
+  codelllama:    { key: process.env.OPENROUTER_API_KEY, model: 'meta-llama/llama-2-70b-chat', provider: 'openrouter' },
+  coding_asst:   { key: process.env.OPENROUTER_API_KEY, model: 'anthropic/claude-3-haiku', provider: 'openrouter' },
+  aiml_debug:    { key: process.env.OPENROUTER_API_KEY, model: 'mistralai/mistral-7b-instruct', provider: 'openrouter' },
+  qwen_coder:    { key: process.env.OPENROUTER_API_KEY, model: 'qwen/qwen-2.5-72b-instruct', provider: 'openrouter' },
 };
 
 // Health check endpoint for Railway
@@ -105,17 +107,18 @@ app.post('/query', async (req, res) => {
   const timeout = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout')), ms));
 
   const calls = [
-    { key: 'claude',     fn: callClaude,     ms: 60000 },
-    { key: 'gpt',        fn: callGPT,        ms: 60000 },
-    { key: 'gemini',     fn: callGemini,     ms: 90000 },
-    { key: 'groq',       fn: callGroq,       ms: 60000 },
-    { key: 'deepseek',   fn: callDeepSeek,   ms: 90000 },
-    { key: 'openrouter', fn: callOpenRouter, ms: 60000 },
-    { key: 'togetherai', fn: callTogetherAI, ms: 60000 },
-    { key: 'cerebras',   fn: callCerebras,   ms: 60000 },
-    { key: 'qwen',       fn: callQwen,       ms: 90000 },
-    { key: 'nemotron',   fn: callNemotron,   ms: 60000 },
-    { key: 'gropov2',    fn: callGRPOv2,     ms: 60000 },
+    // General models
+    { key: 'claude',    fn: callClaude,       ms: 60000 },
+    { key: 'gpt4',      fn: callGPT4,         ms: 60000 },
+    { key: 'gemini',    fn: callGemini,       ms: 60000 },
+    { key: 'grok',      fn: callGrok,         ms: 60000 },
+    { key: 'mistral',   fn: callMistral,      ms: 60000 },
+    // Coding models
+    { key: 'coder33b',    fn: callCoder33B,    ms: 60000 },
+    { key: 'codelllama',  fn: callCodeLlama,   ms: 60000 },
+    { key: 'coding_asst', fn: callCodingAsst,  ms: 60000 },
+    { key: 'aiml_debug',  fn: callAIMLDebug,   ms: 60000 },
+    { key: 'qwen_coder',  fn: callQwenCoder,   ms: 90000 },
   ];
 
   await Promise.all(calls.map(async ({ key, fn, ms }) => {
@@ -248,186 +251,179 @@ Provide ONLY the improved prompt, nothing else. Do not include explanations or m
   }
 });
 
-async function callClaude(query) {
+async function callCoder33B(query) {
   const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-    model: APIs.claude.model,
-    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
-    max_tokens: 1500,
-  }, {
-    headers: { 'Authorization': `Bearer ${APIs.claude.key}` },
-  });
-  const usage = response.data.usage || {};
-  return {
-    name: 'Claude', icon: '🧠', confidence: 92,
-    content: response.data.choices?.[0]?.message?.content || '',
-    tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: (usage.prompt_tokens || 0) * 0.07 / 1000000 + (usage.completion_tokens || 0) * 0.30 / 1000000
-  };
-}
-
-async function callGPT(query) {
-  const response = await axios.post('https://api.openai.com/v1/chat/completions', {
-    model: APIs.gpt.model,
+    model: APIs.coder33b.model,
     messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
     max_tokens: 2000,
   }, {
-    headers: { 'Authorization': `Bearer ${APIs.gpt.key}` },
+    headers: { 'Authorization': `Bearer ${APIs.coder33b.key}` },
   });
   const usage = response.data.usage || {};
   return {
-    name: 'GPT', icon: '⚡', confidence: 88,
+    name: 'Coder 33B', icon: '⚙️', confidence: 94,
     content: response.data.choices?.[0]?.message?.content || '',
     tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: (usage.prompt_tokens || 0) * 0.15 / 1000000 + (usage.completion_tokens || 0) * 0.60 / 1000000
+    cost: (usage.prompt_tokens || 0) * 0.08 / 1000000 + (usage.completion_tokens || 0) * 0.24 / 1000000
   };
 }
 
-async function callGemini(query) {
+async function callCodeLlama(query) {
   const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-    model: APIs.gemini.model,
+    model: APIs.codelllama.model,
     messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
-    max_tokens: 2200,
+    max_tokens: 2000,
   }, {
-    headers: { 'Authorization': `Bearer ${APIs.gemini.key}` },
+    headers: { 'Authorization': `Bearer ${APIs.codelllama.key}` },
   });
   const usage = response.data.usage || {};
   return {
-    name: 'Gemini', icon: '🎨', confidence: 85,
-    content: response.data.choices?.[0]?.message?.content || '',
-    tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: (usage.prompt_tokens || 0) * 0.05 / 1000000 + (usage.completion_tokens || 0) * 0.15 / 1000000
-  };
-}
-
-async function callGroq(query) {
-  const response = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
-    model: APIs.groq.model,
-    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
-    max_tokens: 1500,
-  }, {
-    headers: { 'Authorization': `Bearer ${APIs.groq.key}` },
-  });
-  const usage = response.data.usage || {};
-  return {
-    name: 'Groq', icon: '⚡', confidence: 90,
-    content: response.data.choices?.[0]?.message?.content || '',
-    tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: 0
-  };
-}
-
-async function callDeepSeek(query) {
-  const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-    model: APIs.deepseek.model,
-    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
-    max_tokens: 1500,
-  }, {
-    headers: { 'Authorization': `Bearer ${APIs.deepseek.key}` },
-  });
-  const usage = response.data.usage || {};
-  return {
-    name: 'Phi-4', icon: '🔷', confidence: 87,
+    name: 'CodeLlama', icon: '🦙', confidence: 91,
     content: response.data.choices?.[0]?.message?.content || '',
     tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
     cost: (usage.prompt_tokens || 0) * 0.06 / 1000000 + (usage.completion_tokens || 0) * 0.18 / 1000000
   };
 }
 
-async function callOpenRouter(query) {
+async function callCodingAsst(query) {
   const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-    model: APIs.openrouter.model,
+    model: APIs.coding_asst.model,
     messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
-    max_tokens: 3000,
+    max_tokens: 2000,
   }, {
-    headers: { 'Authorization': `Bearer ${APIs.openrouter.key}` },
+    headers: { 'Authorization': `Bearer ${APIs.coding_asst.key}` },
   });
   const usage = response.data.usage || {};
   return {
-    name: 'Llama 3', icon: '🦙', confidence: 84,
+    name: 'Coding Assistant', icon: '👨‍💻', confidence: 89,
     content: response.data.choices?.[0]?.message?.content || '',
     tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: (usage.prompt_tokens || 0) * 0.04 / 1000000 + (usage.completion_tokens || 0) * 0.12 / 1000000
+    cost: (usage.prompt_tokens || 0) * 0.07 / 1000000 + (usage.completion_tokens || 0) * 0.21 / 1000000
   };
 }
 
-async function callTogetherAI(query) {
+async function callAIMLDebug(query) {
   const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-    model: APIs.togetherai.model,
+    model: APIs.aiml_debug.model,
     messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
-    max_tokens: 9000,
+    max_tokens: 2000,
   }, {
-    headers: { 'Authorization': `Bearer ${APIs.togetherai.key}` },
+    headers: { 'Authorization': `Bearer ${APIs.aiml_debug.key}` },
   });
   const usage = response.data.usage || {};
   return {
-    name: 'Mistral', icon: '🌟', confidence: 86,
-    content: response.data.choices?.[0]?.message?.content || '',
-    tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: (usage.prompt_tokens || 0) * 0.04 / 1000000 + (usage.completion_tokens || 0) * 0.12 / 1000000
-  };
-}
-
-async function callCerebras(query) {
-  const response = await axios.post('https://api.cerebras.ai/v1/chat/completions', {
-    model: APIs.cerebras.model,
-    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
-    max_tokens: 1500,
-  }, {
-    headers: { 'Authorization': `Bearer ${APIs.cerebras.key}` },
-  });
-  const usage = response.data.usage || {};
-  return {
-    name: 'Cerebras', icon: '⚙️', confidence: 83,
-    content: response.data.choices?.[0]?.message?.content || '',
-    tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: 0
-  };
-}
-
-async function callQwen(query) {
-  const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-    model: APIs.qwen.model,
-    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
-    max_tokens: 1600,
-  }, {
-    headers: { 'Authorization': `Bearer ${APIs.qwen.key}` },
-  });
-  const usage = response.data.usage || {};
-  return {
-    name: 'Qwen 2.5', icon: '🐉', confidence: 86,
+    name: 'AI/ML Code Debug', icon: '🔧', confidence: 90,
     content: response.data.choices?.[0]?.message?.content || '',
     tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
     cost: (usage.prompt_tokens || 0) * 0.05 / 1000000 + (usage.completion_tokens || 0) * 0.15 / 1000000
   };
 }
 
-async function callNemotron(query) {
+async function callQwenCoder(query) {
   const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-    model: APIs.nemotron.model,
+    model: APIs.qwen_coder.model,
     messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
-    max_tokens: 1800,
+    max_tokens: 2500,
   }, {
-    headers: { 'Authorization': `Bearer ${APIs.nemotron.key}` },
+    headers: { 'Authorization': `Bearer ${APIs.qwen_coder.key}` },
   });
   const usage = response.data.usage || {};
   return {
-    name: 'Nemotron', icon: '🔬', confidence: 88,
+    name: 'Qwen 2.5 Coder 7B', icon: '⚡', confidence: 88,
     content: response.data.choices?.[0]?.message?.content || '',
     tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: (usage.prompt_tokens || 0) * 0.05 / 1000000 + (usage.completion_tokens || 0) * 0.15 / 1000000
+    cost: (usage.prompt_tokens || 0) * 0.04 / 1000000 + (usage.completion_tokens || 0) * 0.12 / 1000000
   };
 }
 
-async function callGRPOv2(query) {
-  const response = await axios.post('http://127.0.0.1:5555/generate', {
-    prompt: query,
-    max_tokens: 600
+// ─── General Models ───────────────────────────────────────────────
+async function callClaude(query) {
+  const response = await axios.post('https://api.anthropic.com/v1/messages', {
+    model: APIs.claude.model,
+    max_tokens: 2000,
+    system: SYSTEM_PROMPT,
+    messages: [{ role: 'user', content: query }],
+  }, {
+    headers: { 'x-api-key': APIs.claude.key, 'anthropic-version': '2023-06-01' },
   });
+  const usage = response.data.usage || {};
   return {
-    name: 'Business Strategy GRPO v2', icon: '📊', confidence: 89,
-    content: response.data.response || '',
-    tokens: { prompt: 0, completion: response.data.tokens_generated || 0 },
+    name: 'Claude 3.5 Sonnet', icon: '🧠', confidence: 96,
+    content: response.data.content?.[0]?.text || '',
+    tokens: { prompt: usage.input_tokens || 0, completion: usage.output_tokens || 0 },
+    cost: (usage.input_tokens || 0) * 3 / 1000000 + (usage.output_tokens || 0) * 15 / 1000000
+  };
+}
+
+async function callGPT4(query) {
+  const response = await axios.post('https://api.openai.com/v1/chat/completions', {
+    model: APIs.gpt4.model,
+    max_tokens: 2000,
+    messages: [
+      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'user', content: query }
+    ],
+  }, {
+    headers: { 'Authorization': `Bearer ${APIs.gpt4.key}` },
+  });
+  const usage = response.data.usage || {};
+  return {
+    name: 'GPT-4o', icon: '🤖', confidence: 95,
+    content: response.data.choices?.[0]?.message?.content || '',
+    tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
+    cost: (usage.prompt_tokens || 0) * 5 / 1000000 + (usage.completion_tokens || 0) * 15 / 1000000
+  };
+}
+
+async function callGemini(query) {
+  const response = await axios.post(`https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash:generateContent?key=${APIs.gemini.key}`, {
+    contents: [{ parts: [{ text: query }] }],
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    generationConfig: { maxOutputTokens: 2000 },
+  });
+  const content = response.data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  return {
+    name: 'Gemini 2.0 Flash', icon: '✨', confidence: 93,
+    content: content,
+    tokens: { prompt: 0, completion: 0 },
     cost: 0
+  };
+}
+
+async function callGrok(query) {
+  const response = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
+    model: APIs.grok.model,
+    max_tokens: 2000,
+    messages: [
+      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'user', content: query }
+    ],
+  }, {
+    headers: { 'Authorization': `Bearer ${APIs.grok.key}` },
+  });
+  const usage = response.data.usage || {};
+  return {
+    name: 'Grok 2', icon: '⚡', confidence: 92,
+    content: response.data.choices?.[0]?.message?.content || '',
+    tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
+    cost: (usage.prompt_tokens || 0) * 5 / 1000000 + (usage.completion_tokens || 0) * 15 / 1000000
+  };
+}
+
+async function callMistral(query) {
+  const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
+    model: APIs.mistral.model,
+    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
+    max_tokens: 2000,
+  }, {
+    headers: { 'Authorization': `Bearer ${APIs.mistral.key}` },
+  });
+  const usage = response.data.usage || {};
+  return {
+    name: 'Mistral Large', icon: '🎯', confidence: 90,
+    content: response.data.choices?.[0]?.message?.content || '',
+    tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
+    cost: (usage.prompt_tokens || 0) * 2 / 1000000 + (usage.completion_tokens || 0) * 6 / 1000000
   };
 }
 
