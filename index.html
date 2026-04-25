@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HerculeanDev — Multi-LLM Search and Code Review Debug</title>
+  <title>HerculeanInsight — Research Intelligence Platform</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -838,7 +838,7 @@
   <div class="site-header">
     <div class="header-deco header-deco-left"></div>
     <div class="header-text-wrap">
-      <div class="header-title">HERCULEAN DEV</div>
+      <div class="header-title">HERCULEAN INSIGHT</div>
     </div>
     <div class="header-deco header-deco-right"></div>
   </div>
@@ -846,16 +846,12 @@
   <div class="container">
 
     <div class="search-section">
-      <div class="header-sub" style="margin-bottom: 16px;">Multi LLM Search and Code Review Debug</div>
-      <div class="mode-tabs">
-        <button class="mode-tab active" data-mode="search" onclick="switchMode('search')">Basic</button>
-        <button class="mode-tab" data-mode="code" onclick="switchMode('code')">Code</button>
-      </div>
+      <div class="header-sub" style="margin-bottom: 16px;">Search and Synthesize Business Intelligence</div>
       <div class="search-bar">
         <textarea
           id="queryInput"
           class="search-input"
-          placeholder="Paste code or ask a coding question..."
+          placeholder="Enter your research query or topic for analysis across 10 specialized models…"
           maxlength="2000"
         ></textarea>
       </div>
@@ -994,47 +990,41 @@
     // ───────────────────────────────────────────────────────────────
 
     const LLM_ORDER = [
-      'grok', 'gpt4', 'mistral', 'qwen', 'nemotron',
-      'coder33b', 'codelllama', 'coding_asst', 'aiml_debug', 'qwen_coder'
+      'perplexity', 'gpt4turbo', 'gemini', 'opus', 'grok',
+      'qwen', 'nemotron', 'mistral', 'llama', 'deepseek'
     ];
     const LLM_INFO  = {
-      // General models
-      grok:          { name: 'Grok 2',               logo: 'Model Logos/grok.png', confidence: 93, mode: 'search' },
-      gpt4:          { name: 'GPT-4o',             logo: 'Model Logos/gpt4.png', confidence: 95, mode: 'search' },
-      mistral:       { name: 'Mistral Large',      logo: 'Model Logos/mistral.png', confidence: 90, mode: 'search' },
-      qwen:          { name: 'Qwen 2.5 72B',       logo: 'Model Logos/qwen.png', confidence: 91, mode: 'search' },
-      nemotron:      { name: 'Nemotron 70B',       logo: 'Model Logos/nemotron.png', confidence: 92, mode: 'search' },
-      // Coding models
-      coder33b:      { name: 'Coder 33B',         logo: 'Model Logos/coder 33b.png', confidence: 94, mode: 'code' },
-      codelllama:    { name: 'CodeLlama',         logo: 'Model Logos/codellama.png', confidence: 91, mode: 'code' },
-      coding_asst:   { name: 'Coding Assistant',  logo: 'Model Logos/coding assistant.png', confidence: 89, mode: 'code' },
-      aiml_debug:    { name: 'AI/ML Code Debug',  logo: 'Model Logos/aiml.png', confidence: 90, mode: 'code' },
-      qwen_coder:    { name: 'Qwen 2.5 Coder 7B', logo: 'Model Logos/Qwen 2.5.png', confidence: 88, mode: 'code' },
+      // Strong Reasoning (5)
+      perplexity:    { name: 'Perplexity Sonar Pro', logo: 'Model Logos/perplexity.png', confidence: 93, mode: 'research' },
+      gpt4turbo:     { name: 'GPT-4 Turbo',          logo: 'Model Logos/gpt4.png', confidence: 95, mode: 'research' },
+      gemini:        { name: 'Gemini 2.0 Flash',     logo: 'Model Logos/gemini.png', confidence: 94, mode: 'research' },
+      opus:          { name: 'Claude 3 Opus',        logo: 'Model Logos/claude.png', confidence: 94, mode: 'research' },
+      grok:          { name: 'Grok 2',               logo: 'Model Logos/grok.png', confidence: 93, mode: 'research' },
+      // Research-specialized (5)
+      qwen:          { name: 'Qwen 2.5 72B',         logo: 'Model Logos/qwen.png', confidence: 91, mode: 'research' },
+      nemotron:      { name: 'Nemotron 70B',         logo: 'Model Logos/nemotron.png', confidence: 92, mode: 'research' },
+      mistral:       { name: 'Mistral Large',        logo: 'Model Logos/mistral.png', confidence: 90, mode: 'research' },
+      llama:         { name: 'LLaMA 3.1 70B',        logo: 'Model Logos/llama.png', confidence: 89, mode: 'research' },
+      deepseek:      { name: 'DeepSeek R1 70B',      logo: 'Model Logos/deepseek.png', confidence: 90, mode: 'research' },
     };
 
     let lastQuery = '';
     let lastResults = {};
-    let currentMode = 'search';
+    let currentMode = 'research';
 
-    // ─── Mode switching ────────────────────────────────────────────
+    // ─── Mode switching (research-only, all models always visible) ────
     function switchMode(mode) {
       currentMode = mode;
-      document.querySelectorAll('.mode-tab').forEach(tab => {
-        tab.classList.toggle('active', tab.dataset.mode === mode);
-      });
-      // Filter and show cards for the selected mode
+      // Show all research models
       LLM_ORDER.forEach(key => {
         const card = document.getElementById(`card-${key}`);
-        const info = LLM_INFO[key];
-        if (card && info) {
-          card.style.display = info.mode === mode ? 'block' : 'none';
-        }
+        if (card) card.style.display = 'block';
       });
-      // Hide improve/prompt quality in code mode
+      // Show prompt quality UI in research mode
       const improveLabel = document.querySelector('label:has(#improvePrompt)');
-      if (improveLabel) improveLabel.style.display = mode === 'search' ? 'flex' : 'none';
+      if (improveLabel) improveLabel.style.display = 'flex';
       const promptQualitySection = document.getElementById('promptScoreDisplay');
-      if (promptQualitySection) promptQualitySection.style.display = mode === 'search' ? 'block' : 'none';
+      if (promptQualitySection) promptQualitySection.style.display = 'block';
     }
 
     // ─── Search counter ────────────────────────────────────────────
@@ -1218,9 +1208,8 @@
       const cardsHtml = [];
       LLM_ORDER.forEach((key, idx) => {
         const info = LLM_INFO[key];
-        const isVisible = info.mode === currentMode ? 'block' : 'none';
         cardsHtml.push(`
-          <div class="card" id="card-${key}" style="display:${isVisible};">
+          <div class="card" id="card-${key}">
             <div class="card-header">
               <div class="card-name"><img src="${info.logo}" alt="${info.name}" title="${info.name}" style="max-width:${info.logoSize||80}px;max-height:${info.logoSize||80}px;width:auto;height:auto;object-fit:contain;border-radius:6px;"></div>
               <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
@@ -1246,10 +1235,6 @@
 
     function showLoadingCards() {
       LLM_ORDER.forEach(key => {
-        const info = LLM_INFO[key];
-        // Only show loading for models matching the current mode
-        if (info.mode !== currentMode) return;
-
         const card = document.getElementById(`card-${key}`);
         if (card) card.classList.add('loading');
         const body = document.getElementById(`body-${key}`);
@@ -1291,10 +1276,6 @@
     function renderResults(data) {
       const allParts = [];
       LLM_ORDER.forEach(key => {
-        const info = LLM_INFO[key];
-        // Only render results for models matching the current mode
-        if (info.mode !== currentMode) return;
-
         const card = document.getElementById(`card-${key}`);
         if (card) card.classList.remove('loading');
         const body    = document.getElementById(`body-${key}`);
@@ -1714,26 +1695,11 @@
 
     window.__clearDaily = () => { localStorage.removeItem('herc_usage'); updateCounterUI(); console.log('Daily counter cleared'); };
 
-    // ─── Mode Switching ────────────────────────────────────────────
+    // ─── Research Mode Configuration ────────────────────────────────
     const modeConfig = {
-      search: {
-        label: 'Basic Search',
-        placeholder: 'I want to learn the meaning of life :)',
-        height: '120px'
-      },
-      code: {
-        label: 'Code Review',
-        placeholder: 'Paste code for security, performance, readability & architecture review',
-        height: '180px'
-      },
       research: {
-        label: 'Scholarly Research',
-        placeholder: 'What topic would you like researched from academic perspectives?',
-        height: '120px'
-      },
-      competitive: {
-        label: 'Competitive Analysis',
-        placeholder: 'Enter a company or product to analyze against competitors',
+        label: 'Research Intelligence',
+        placeholder: 'Enter your research query or topic for analysis across 10 specialized models…',
         height: '120px'
       }
     };

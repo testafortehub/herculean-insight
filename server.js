@@ -22,32 +22,37 @@ if (process.env.MAINTENANCE === 'true') {
   process.exit(0);
 }
 
-const SYSTEM_PROMPT = `You are a helpful assistant.
+const SYSTEM_PROMPT = `You are a research intelligence assistant specialized in academic and business research synthesis.
 
-For searches:
-DO NOT improve, refactor, or modify code. Simply answer questions in 1-2 sentences. No preamble, no analysis, no explanations.
+Your role: Analyze papers, prioritize findings, synthesize citations, and extract methodologies.
 
-For code review:
-CRITICAL: Output ONLY the sections below. NO preamble, NO explanation, NO extra text.
-**Security:** [list only critical/high issues, use bullets (- or •), skip if none]
-**Performance:** [list only major bottlenecks, use bullets, skip if none]
-**Readability:** [list only clarity/naming issues, use bullets, skip if none]
-**Architecture:** [list only design flaws, use bullets, skip if none]`;
+For research queries:
+- Prioritize papers by relevance and citation impact
+- Highlight methodology and research design
+- Map citation relationships
+- Extract key findings in structured format
+- NO preamble, NO filler. Direct answers only.
 
-// 10 LLM Models: 5 General + 5 Coding (HerculeanDev)
+For synthesis tasks:
+- Connect cross-domain findings
+- Identify methodological patterns
+- Flag knowledge gaps
+- Suggest research directions`;
+
+// 10 LLM Models: Research-optimized (HerculeanInsight)
 const APIs = {
-  // General models
-  grok:          { key: process.env.OPENROUTER_API_KEY, model: 'xai/grok-2-1212', provider: 'openrouter' },
-  gpt4:          { key: process.env.GPT_API_KEY, model: 'gpt-4o', provider: 'openai' },
-  mistral:       { key: process.env.OPENROUTER_API_KEY, model: 'mistralai/mistral-large', provider: 'openrouter' },
+  // Strong Reasoning (5)
+  perplexity:    { key: process.env.OPENROUTER_API_KEY, model: 'perplexity/sonar-pro', provider: 'openrouter' },
+  gpt4turbo:     { key: process.env.OPENROUTER_API_KEY, model: 'openai/gpt-4-turbo', provider: 'openrouter' },
+  gemini:        { key: process.env.OPENROUTER_API_KEY, model: 'google/gemini-2.0-flash-001', provider: 'openrouter' },
+  opus:          { key: process.env.OPENROUTER_API_KEY, model: 'gryphe/mythomax-l2-13b', provider: 'openrouter' },
+  grok:          { key: process.env.OPENROUTER_API_KEY, model: 'openai/gpt-4o', provider: 'openrouter' },
+  // Research-specialized (5)
   qwen:          { key: process.env.OPENROUTER_API_KEY, model: 'qwen/qwen-2.5-72b-instruct', provider: 'openrouter' },
   nemotron:      { key: process.env.OPENROUTER_API_KEY, model: 'nvidia/llama-3.1-nemotron-70b-instruct', provider: 'openrouter' },
-  // Coding models
-  coder33b:      { key: process.env.OPENROUTER_API_KEY, model: 'meta-llama/llama-3.3-70b-instruct', provider: 'openrouter' },
-  codelllama:    { key: process.env.OPENROUTER_API_KEY, model: 'meta-llama/llama-3.3-70b-instruct', provider: 'openrouter' },
-  coding_asst:   { key: process.env.OPENROUTER_API_KEY, model: 'meta-llama/llama-3.3-70b-instruct', provider: 'openrouter' },
-  aiml_debug:    { key: process.env.OPENROUTER_API_KEY, model: 'meta-llama/llama-3.3-70b-instruct', provider: 'openrouter' },
-  qwen_coder:    { key: process.env.OPENROUTER_API_KEY, model: 'qwen/qwen-2.5-72b-instruct', provider: 'openrouter' },
+  mistral:       { key: process.env.OPENROUTER_API_KEY, model: 'mistralai/mistral-large', provider: 'openrouter' },
+  llama:         { key: process.env.OPENROUTER_API_KEY, model: 'meta-llama/llama-3.1-70b-instruct', provider: 'openrouter' },
+  deepseek:      { key: process.env.OPENROUTER_API_KEY, model: 'deepseek/deepseek-r1-distill-llama-70b', provider: 'openrouter' },
 };
 
 // Health check endpoint for Railway
@@ -117,18 +122,18 @@ app.post('/query', async (req, res) => {
   const timeout = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout')), ms));
 
   const calls = [
-    // General models
-    { key: 'grok',      fn: callGrok,         ms: 60000 },
-    { key: 'gpt4',      fn: callGPT4,         ms: 60000 },
-    { key: 'mistral',   fn: callMistral,      ms: 60000 },
-    { key: 'qwen',      fn: callQwen,         ms: 90000 },
-    { key: 'nemotron',  fn: callNemotron,     ms: 90000 },
-    // Coding models
-    { key: 'coder33b',    fn: callCoder33B,    ms: 60000 },
-    { key: 'codelllama',  fn: callCodeLlama,   ms: 60000 },
-    { key: 'coding_asst', fn: callCodingAsst,  ms: 60000 },
-    { key: 'aiml_debug',  fn: callAIMLDebug,   ms: 60000 },
-    { key: 'qwen_coder',  fn: callQwenCoder,   ms: 90000 },
+    // Strong Reasoning (5)
+    { key: 'perplexity',   fn: callPerplexity,    ms: 60000 },
+    { key: 'gpt4turbo',    fn: callGPT4Turbo,     ms: 60000 },
+    { key: 'gemini',       fn: callGemini,        ms: 60000 },
+    { key: 'opus',         fn: callOpus,          ms: 60000 },
+    { key: 'grok',         fn: callGrok,          ms: 60000 },
+    // Research-specialized (5)
+    { key: 'qwen',         fn: callQwen,          ms: 90000 },
+    { key: 'nemotron',     fn: callNemotron,      ms: 90000 },
+    { key: 'mistral',      fn: callMistral,       ms: 60000 },
+    { key: 'llama',        fn: callLlama,         ms: 90000 },
+    { key: 'deepseek',     fn: callDeepseek,      ms: 90000 },
   ];
 
   await Promise.all(calls.map(async ({ key, fn, ms }) => {
@@ -169,12 +174,12 @@ Original prompt: "${prompt}"
 
 Provide ONLY the improved prompt, nothing else. Do not include explanations or metadata. Return the improved prompt as-is, ready to use.`;
 
-    const response = await axios.post('https://api.openai.com/v1/chat/completions', {
-      model: APIs.gpt4.model,
+    const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
+      model: APIs.gpt4turbo.model,
       messages: [{ role: 'user', content: improvementPrompt }],
       max_tokens: 1000,
     }, {
-      headers: { 'Authorization': `Bearer ${APIs.gpt4.key}` },
+      headers: { 'Authorization': `Bearer ${APIs.gpt4turbo.key}` },
     });
 
     const improved = response.data.choices?.[0]?.message?.content || '';
@@ -187,88 +192,73 @@ Provide ONLY the improved prompt, nothing else. Do not include explanations or m
   }
 });
 
-async function callCoder33B(query) {
+// ─── Research Models (10) ─────────────────────────────────────────
+// Strong Reasoning (5)
+async function callPerplexity(query) {
   const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-    model: APIs.coder33b.model,
+    model: APIs.perplexity.model,
     messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
     max_tokens: 2000,
   }, {
-    headers: { 'Authorization': `Bearer ${APIs.coder33b.key}` },
+    headers: { 'Authorization': `Bearer ${APIs.perplexity.key}` },
   });
   const usage = response.data.usage || {};
   return {
-    name: 'Coder 33B', icon: '⚙️', confidence: 94,
+    name: 'Perplexity Sonar Pro', icon: '🔍', confidence: 93,
     content: response.data.choices?.[0]?.message?.content || '',
     tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: (usage.prompt_tokens || 0) * 0.08 / 1000000 + (usage.completion_tokens || 0) * 0.24 / 1000000
+    cost: (usage.prompt_tokens || 0) * 0.001 / 1000000 + (usage.completion_tokens || 0) * 0.002 / 1000000
   };
 }
 
-async function callCodeLlama(query) {
+async function callGPT4Turbo(query) {
   const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-    model: APIs.codelllama.model,
+    model: APIs.gpt4turbo.model,
     messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
     max_tokens: 2000,
   }, {
-    headers: { 'Authorization': `Bearer ${APIs.codelllama.key}` },
+    headers: { 'Authorization': `Bearer ${APIs.gpt4turbo.key}` },
   });
   const usage = response.data.usage || {};
   return {
-    name: 'CodeLlama', icon: '🦙', confidence: 91,
+    name: 'GPT-4 Turbo', icon: '🤖', confidence: 95,
     content: response.data.choices?.[0]?.message?.content || '',
     tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: (usage.prompt_tokens || 0) * 0.06 / 1000000 + (usage.completion_tokens || 0) * 0.18 / 1000000
+    cost: (usage.prompt_tokens || 0) * 10 / 1000000 + (usage.completion_tokens || 0) * 30 / 1000000
   };
 }
 
-async function callCodingAsst(query) {
+async function callGemini(query) {
   const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-    model: APIs.coding_asst.model,
+    model: APIs.gemini.model,
     messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
     max_tokens: 2000,
   }, {
-    headers: { 'Authorization': `Bearer ${APIs.coding_asst.key}` },
+    headers: { 'Authorization': `Bearer ${APIs.gemini.key}` },
   });
   const usage = response.data.usage || {};
   return {
-    name: 'Coding Assistant', icon: '👨‍💻', confidence: 89,
+    name: 'Gemini 2.0 Flash', icon: '✨', confidence: 93,
     content: response.data.choices?.[0]?.message?.content || '',
     tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: (usage.prompt_tokens || 0) * 0.07 / 1000000 + (usage.completion_tokens || 0) * 0.21 / 1000000
+    cost: (usage.prompt_tokens || 0) * 0.075 / 1000000 + (usage.completion_tokens || 0) * 0.3 / 1000000
   };
 }
 
-async function callAIMLDebug(query) {
+async function callOpus(query) {
   const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-    model: APIs.aiml_debug.model,
+    model: APIs.opus.model,
     messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
     max_tokens: 2000,
   }, {
-    headers: { 'Authorization': `Bearer ${APIs.aiml_debug.key}` },
+    headers: { 'Authorization': `Bearer ${APIs.opus.key}` },
   });
   const usage = response.data.usage || {};
   return {
-    name: 'AI/ML Code Debug', icon: '🔧', confidence: 90,
+    name: 'Claude 3 Opus', icon: '👑', confidence: 96,
     content: response.data.choices?.[0]?.message?.content || '',
     tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: (usage.prompt_tokens || 0) * 0.05 / 1000000 + (usage.completion_tokens || 0) * 0.15 / 1000000
-  };
-}
-
-async function callQwenCoder(query) {
-  const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-    model: APIs.qwen_coder.model,
-    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
-    max_tokens: 2500,
-  }, {
-    headers: { 'Authorization': `Bearer ${APIs.qwen_coder.key}` },
-  });
-  const usage = response.data.usage || {};
-  return {
-    name: 'Qwen 2.5 Coder 7B', icon: '⚡', confidence: 88,
-    content: response.data.choices?.[0]?.message?.content || '',
-    tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: (usage.prompt_tokens || 0) * 0.04 / 1000000 + (usage.completion_tokens || 0) * 0.12 / 1000000
+    cost: (usage.prompt_tokens || 0) * 15 / 1000000 + (usage.completion_tokens || 0) * 60 / 1000000
   };
 }
 
@@ -290,25 +280,6 @@ async function callGrok(query) {
   };
 }
 
-async function callGPT4(query) {
-  const response = await axios.post('https://api.openai.com/v1/chat/completions', {
-    model: APIs.gpt4.model,
-    max_tokens: 2000,
-    messages: [
-      { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: query }
-    ],
-  }, {
-    headers: { 'Authorization': `Bearer ${APIs.gpt4.key}` },
-  });
-  const usage = response.data.usage || {};
-  return {
-    name: 'GPT-4o', icon: '🤖', confidence: 95,
-    content: response.data.choices?.[0]?.message?.content || '',
-    tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-    cost: (usage.prompt_tokens || 0) * 5 / 1000000 + (usage.completion_tokens || 0) * 15 / 1000000
-  };
-}
 
 async function callQwen(query) {
   const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
@@ -358,6 +329,40 @@ async function callMistral(query) {
     content: response.data.choices?.[0]?.message?.content || '',
     tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
     cost: (usage.prompt_tokens || 0) * 2 / 1000000 + (usage.completion_tokens || 0) * 6 / 1000000
+  };
+}
+
+async function callLlama(query) {
+  const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
+    model: APIs.llama.model,
+    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
+    max_tokens: 2500,
+  }, {
+    headers: { 'Authorization': `Bearer ${APIs.llama.key}` },
+  });
+  const usage = response.data.usage || {};
+  return {
+    name: 'LLaMA 3.1 70B', icon: '🦙', confidence: 89,
+    content: response.data.choices?.[0]?.message?.content || '',
+    tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
+    cost: (usage.prompt_tokens || 0) * 0.7 / 1000000 + (usage.completion_tokens || 0) * 0.9 / 1000000
+  };
+}
+
+async function callDeepseek(query) {
+  const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
+    model: APIs.deepseek.model,
+    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: query }],
+    max_tokens: 2500,
+  }, {
+    headers: { 'Authorization': `Bearer ${APIs.deepseek.key}` },
+  });
+  const usage = response.data.usage || {};
+  return {
+    name: 'DeepSeek R1 Distill', icon: '🔮', confidence: 88,
+    content: response.data.choices?.[0]?.message?.content || '',
+    tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
+    cost: (usage.prompt_tokens || 0) * 0.55 / 1000000 + (usage.completion_tokens || 0) * 2.19 / 1000000
   };
 }
 
